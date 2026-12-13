@@ -14,3 +14,20 @@ const LABELS = {
 export function actionTypeLabel(type) {
   return LABELS[type] || '기타'
 }
+
+// captures.category → 화면에 보이는 이름
+const CATEGORY_LABELS = {
+  notice: '공지',
+  chat: '대화·약속',
+  gifticon: '기프티콘',
+  ticket: '티켓',
+  place: '장소',
+  other: '기타',
+}
+
+export function categoryLabel(category) {
+  return CATEGORY_LABELS[category] || '기타'
+}
+
+// 기한이 있는 종류: 날짜 뒤에 "까지"를 붙인다
+export const DEADLINE_TYPES = ['submission', 'payment', 'refund', 'expiry']
