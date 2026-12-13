@@ -1,0 +1,85 @@
+/* 원본 상세 행동 카드 전용 모양. 공통 모양(card, badge, chip …)은 styles/components.css */
+.action-title {
+  font-weight: 700;
+}
+.action-line {
+  font-size: 13px;
+}
+
+/* 확인이 필요해요 줄 */
+.action-check {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #8a6100;
+}
+.action-check button {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: underline;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* 공유 현황 */
+.action-share {
+  border-top: 1px solid var(--c-divider);
+}
+.action-share > summary {
+  min-height: 36px;
+}
+.action-share-sum {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--c-primary-text);
+}
+.action-share-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--c-muted);
+}
+.action-capacity {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+.action-capacity .input {
+  width: 72px;
+  min-height: 36px;
+  padding: 0 8px;
+}
+
+.action-message {
+  font-size: 13px;
+}
+
+.action-done {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  cursor: pointer;
+}
+.action-edit {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  color: var(--c-primary);
+  text-decoration: none;
+}
