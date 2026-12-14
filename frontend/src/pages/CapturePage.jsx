@@ -119,7 +119,13 @@ export default function CapturePage() {
           </div>
           {actions.length === 0 && <div className="empty">해야 할 일이 없어요</div>}
           {actions.map((a) => (
-            <ActionCard key={a.id} action={a} share={share} onChange={replaceAction} />
+            <ActionCard
+              key={a.id}
+              action={a}
+              share={share}
+              imageUrl={capture.imageUrl}
+              onChange={replaceAction}
+            />
           ))}
         </>
       )}
