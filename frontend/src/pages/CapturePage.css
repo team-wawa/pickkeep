@@ -86,7 +86,7 @@
   font-size: 14px;
   line-height: 1.6;
 }
-.capture-edit {
+.input.capture-edit {
   border-color: var(--c-primary);
   resize: none;
 }
