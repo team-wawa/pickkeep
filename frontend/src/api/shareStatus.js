@@ -28,3 +28,14 @@ export async function getShareStatus(captureId) {
     return null
   }
 }
+
+// 공유 링크 만들기 (PRD 12장 POST /captures/{id}/share)
+// includeAccount: 계좌번호도 함께 보여 줄지. 예상한 응답: { url }
+export async function createShare(captureId, { includeAccount }) {
+  const row = await apiFetch(`/captures/${captureId}/share`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ include_account: includeAccount }),
+  })
+  return { url: row.url }
+}
