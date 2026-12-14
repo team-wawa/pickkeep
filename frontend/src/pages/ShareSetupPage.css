@@ -1,0 +1,82 @@
+/* 공유하기 전 설정. 아래에서 올라오는 창 모양은 styles/components.css (sheet) */
+.share-setup-sub {
+  margin-top: 4px;
+}
+.share-setup-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: var(--r-btn);
+  background: var(--c-bg);
+  font-size: 13px;
+}
+.share-setup-info-title {
+  font-weight: 700;
+  color: var(--c-text);
+}
+.share-setup-info-title + div + .share-setup-info-title {
+  margin-top: 4px;
+}
+
+.share-setup-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--r-btn);
+  cursor: pointer;
+}
+.share-setup-option input,
+.share-setup-confirm input {
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  accent-color: var(--c-primary);
+}
+.share-setup-option-title {
+  display: block;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.share-setup-compare {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--c-warn-border);
+  border-radius: var(--r-btn);
+  background: var(--c-warn-bg);
+}
+.share-setup-warn-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #6b4e00;
+}
+.share-setup-warn-text {
+  font-size: 12px;
+  color: #6b4e00;
+}
+.share-setup-confirm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.share-setup-confirm input {
+  margin: 0;
+}
+.share-setup-need {
+  font-size: 13px;
+  color: var(--c-danger);
+  text-align: center;
+}
+.btn.share-setup-cancel {
+  background: transparent;
+  color: var(--c-text-sub);
+}
