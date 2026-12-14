@@ -124,6 +124,7 @@ export default function CapturePage() {
               action={a}
               share={share}
               imageUrl={capture.imageUrl}
+              showCapacity={capture.category === 'notice' && !share}
               onChange={replaceAction}
             />
           ))}
