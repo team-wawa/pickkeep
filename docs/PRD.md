@@ -531,17 +531,30 @@ users (Supabase 익명 로그인)
 
 - **로그인 토큰:** 프론트가 Supabase 익명 로그인으로 받은 토큰을 `Authorization` 헤더로 보낸다. FastAPI가 사용자를 확인하고 본인 데이터만 다룬다.
 - **링크 토큰:** 로그인 없이, URL의 랜덤 토큰만으로 접근한다 (공유 페이지, 캘린더 구독).
+- **(추가):** 화면을 만들면서 필요해져 새로 넣은 API. 프론트는 이 경로로 호출하도록 만들어 두었고, 응답 모양이 다르면 프론트 `src/api/`의 변환 함수만 고친다.
+- **프론트가 기대하는 요청·응답** (화면 코드 기준. 서버에서 정하면 이 목록을 고친다)
+  - `PATCH /actions/{id}`, `POST /captures/{id}/actions`: 요청은 `actions` 칸 이름 그대로, 바꿀 칸만 (`status`, `edited_by_user`, `capacity` 등). 응답은 행동 1건
+  - `GET /captures/{id}`: `captures` 칸 + `actions` 배열 + `image_url` (Storage 경로를 화면에서 열 수 있는 주소로 바꾼 값)
+  - `PATCH /captures/{id}`: 요청 `{ title }` 또는 `{ summary }`, 응답은 원본
+  - `POST /captures/{id}/share`: 요청 `{ include_account }` (계좌번호 공유 여부), 응답 `{ url }`
+  - `GET /captures/{id}/share`: 응답 `{ url, checks: [{ action_id, nickname }] }`
+  - `GET /shares`: 공지마다 `capture_id`, 제목, 다음 기한 행동(제목·시각), 행동별 완료 인원
 
 | API                                        | 인증         | 설명                                                                                          | 대상 테이블                                     | 담당                                                 |
 | ------------------------------------------ | ------------ | --------------------------------------------------------------------------------------------- | ----------------------------------------------- | ---------------------------------------------------- |
 | `POST /analyze`                            | 로그인 토큰  | 이미지·텍스트 → Gemini 분석 → 후처리 → `captures`·`actions` 저장 → 결과 반환                  | `captures`, `actions`                           | 세연                                                 |
 | `GET /actions?from&to`                     | 로그인 토큰  | 기간별 행동 목록 (대시보드·**캘린더 공용**)                                                   | `actions`                                       | 서윤 (API·공용 훅) · 소은 (대시보드) · 예진 (캘린더) |
 | `PATCH /actions/{id}`                      | 로그인 토큰  | 행동 수정·완료 체크 → 트리거가 `notify_at` 재계산                                             | `actions`                                       | 서윤 · 예진                                          |
-| `GET /captures/{id}`                       | 로그인 토큰  | 원본 + 행동 상세                                                                              | `captures`, `actions`                           | 서윤 · 예진                                          |
+| **`POST /captures/{id}/actions` (추가)**   | 로그인 토큰  | 행동 추가                                                                                     | `actions`                                       | 서윤 · 소은                                          |
+| **`DELETE /actions/{id}` (추가)**          | 로그인 토큰  | 행동 삭제 (예약된 알림도 함께)                                                                | `actions`                                       | 서윤 · 소은                                          |
+| `GET /captures/{id}`                       | 로그인 토큰  | 원본 + 행동 상세. 원본 이미지 주소 `image_url` 포함 (아래 참고)                               | `captures`, `actions`                           | 서윤 · 예진                                          |
+| **`PATCH /captures/{id}` (추가)**          | 로그인 토큰  | 원본 제목·설명 수정                                                                           | `captures`                                      | 서윤 · 소은                                          |
+| **`DELETE /captures/{id}` (추가)**         | 로그인 토큰  | 원본 삭제 (행동·알림·공유 링크·체크 기록도 함께)                                              | `captures`, `actions`, `shares`, `share_checks` | 서윤 · 소은                                          |
 | `POST /appointments`                       | 로그인 토큰  | 약속 등록                                                                                     | `captures`(`manual`) + `actions`(`appointment`) | 서윤 · 소은                                          |
 | `GET /places?area_tag`                     | 로그인 토큰  | 동네별 저장 장소 / 장소 추천                                                                  | `captures`(`place`, `area_tag`)                 | 서윤 · 소은                                          |
 | `POST /captures/{id}/share`                | 로그인 토큰  | 공유 링크 생성                                                                                | `shares`                                        | 서윤 · 소은                                          |
 | `GET /captures/{id}/share`                 | 로그인 토큰  | 현황판 (행동별 완료 인원·닉네임 목록)                                                         | `shares`, `share_checks`                        | 서윤 · 소은                                          |
+| **`GET /shares` (추가)**                   | 로그인 토큰  | 내가 공유 중인 공지 목록 (홈 "공유 중인 공지")                                                | `shares`, `captures`, `actions`, `share_checks` | 서윤 · 소은                                          |
 | `GET /share/{token}`                       | 링크 토큰    | 공유 페이지 내용 (숨김 항목 제외) + 체크 현황                                                 | `shares`, `captures`, `actions`, `share_checks` | 서윤                                                 |
 | `POST /share/{token}/check`                | 링크 토큰    | 닉네임으로 완료 체크                                                                          | `share_checks`                                  | 서윤                                                 |
 | `POST /push-subscriptions`                 | 로그인 토큰  | 웹 푸시 구독 등록                                                                             | `push_subscriptions`                            | 세연 · 소은                                          |
