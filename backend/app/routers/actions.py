@@ -70,3 +70,14 @@ def update_action(
     if row is None:
         raise HTTPException(404, "행동을 찾을 수 없어요.")
     return to_action_detail(row)
+
+
+@router.delete("/actions/{action_id}")
+def delete_action(action_id: UUID, user_id: Optional[str] = Depends(get_user_id)):
+    """행동 삭제. 알림(notify_at)은 행동과 같은 줄이라 같이 사라지고, 공유 체크도 DB가 같이 지운다."""
+    uid = require_user(user_id)
+    deleted = db_call("행동을 지우지", capture_store.delete_action, uid, str(action_id))
+    if not deleted:
+        raise HTTPException(404, "행동을 찾을 수 없어요.")
+    # 프론트 apiFetch 가 응답을 JSON 으로 읽으므로 빈 응답 대신 JSON 을 돌려준다
+    return {"id": str(action_id), "deleted": True}
