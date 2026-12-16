@@ -106,18 +106,18 @@ backend/
 │   ├── auth.py            로그인 토큰으로 사용자 확인
 │   ├── prompts.py         AI 지시문 (docs/ai-output-format.md 와 같이 수정)
 │   ├── schemas.py         AI 응답 JSON 모양 (prompts.py 와 같이 수정)
-│   ├── request_schemas.py 행동 수정·추가 요청 모양 (PATCH·POST 에서 받는 칸)
+│   ├── request_schemas.py 행동·원본 수정 요청 모양 (PATCH·POST 에서 받는 칸)
 │   ├── routers/
 │   │   ├── analyze.py     POST /analyze
 │   │   ├── actions.py     GET /actions (기간별 행동 목록, PRD 12.1), PATCH·DELETE /actions/{id}
-│   │   ├── captures.py    POST /captures/{id}/actions (행동 추가)
+│   │   ├── captures.py    GET·PATCH·DELETE /captures/{id}, POST /captures/{id}/actions
 │   │   └── common.py      라우터 공용 (DB 설정 확인, DB 오류 → 500)
 │   └── services/
 │       ├── ai.py          AI 호출 + 후처리 (기본값, 날짜·계좌번호 검사, 재시도)
 │       ├── db.py          Supabase 저장·조회
-│       ├── action_response.py  행동 목록·상세 응답 모양 (프론트 toAction()·toActionDetail() 과 맞춤)
+│       ├── action_response.py  행동·원본 응답 모양 (프론트 toAction()·toActionDetail()·toCapture() 와 맞춤)
 │       ├── action_defaults.py  행동 추가·수정 때 비어 있는 알림 시점 기본값 채우기
-│       ├── capture_store.py    행동 1건 조회·수정·추가·삭제
+│       ├── capture_store.py    원본·행동 1건 조회·수정·삭제, 원본 이미지 주소
 │       ├── date_range.py  기간 조회 from~to 읽기·검사
 │       ├── supabase_client.py  Supabase 연결 (저장·로그인 확인이 같이 씀)
 │       └── mock.py        키 없을 때 쓰는 예시 데이터
@@ -127,8 +127,8 @@ backend/
 │   ├── test_date_range.py     기간 읽기·검사 테스트
 │   ├── test_actions_query.py  행동 조회·응답 모양 테스트
 │   ├── test_actions_api.py    GET /actions 테스트
-│   ├── test_capture_store.py  행동 조회·수정·삭제 조건 테스트
-│   └── test_capture_action_api.py  행동 수정·추가·삭제 API 테스트
+│   ├── test_capture_store.py  원본·행동 조회·수정·삭제 조건 테스트
+│   └── test_capture_action_api.py  원본·행동 API 테스트
 └── requirements.txt
 
 frontend/
