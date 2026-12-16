@@ -159,7 +159,7 @@ class ApiTestBase(unittest.TestCase):
 
     def setUp(self):
         self.store = FakeStore()
-        names = ["get_action", "update_action", "delete_action"]
+        names = ["get_action", "update_action", "insert_action", "delete_action", "capture_exists"]
         self.patches = [patch.object(capture_store, n, getattr(self.store, n)) for n in names]
         self.patches.append(patch.object(config, "USE_DB", self.use_db))
         for p in self.patches:
@@ -259,6 +259,34 @@ class DeleteActionTest(ApiTestBase):
     def test_남의_행동은_404(self):
         self.assertEqual(self.client.delete(f"/actions/{ACT_OTHER}").status_code, 404)
         self.assertIn(ACT_OTHER, self.store.actions)
+
+
+class CreateActionTest(ApiTestBase):
+    def test_제목만_보내도_추가(self):
+        res = self.client.post(f"/captures/{CAP}/actions", json={"title": "회비 내기"})
+        self.assertEqual(res.status_code, 201)
+        body = res.json()
+        self.assertEqual(body["action_type"], "other")
+        self.assertTrue(body["edited_by_user"])
+        self.assertEqual(body["confidence"], "high")
+        self.assertIsNone(body["lead_time_minutes"])  # 날짜가 없으면 알림 없음
+        self.assertEqual(self.store.actions["new-id"]["user_id"], ME)
+        self.assertEqual(self.store.actions["new-id"]["capture_id"], CAP)
+
+    def test_날짜가_있으면_종류별_기본_알림_시점(self):
+        body = self.client.post(
+            f"/captures/{CAP}/actions",
+            json={"title": "신청서 내기", "action_type": "submission", "datetime": "2026-12-20T18:00:00+09:00"},
+        ).json()
+        self.assertEqual(body["lead_time_minutes"], 4320)
+
+    def test_제목이_없으면_422(self):
+        self.assertEqual(self.client.post(f"/captures/{CAP}/actions", json={}).status_code, 422)
+
+    def test_남의_원본에는_추가_못함(self):
+        res = self.client.post(f"/captures/{OTHER_CAP}/actions", json={"title": "끼어들기"})
+        self.assertEqual(res.status_code, 404)
+        self.assertNotIn("new-id", self.store.actions)
 
 
 class NoDbTest(ApiTestBase):
