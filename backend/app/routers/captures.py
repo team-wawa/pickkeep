@@ -69,3 +69,14 @@ def update_capture(
     if not updated:
         raise HTTPException(404, "원본을 찾을 수 없어요.")
     return _capture_detail(uid, str(capture_id))
+
+
+@router.delete("/captures/{capture_id}")
+def delete_capture(capture_id: UUID, user_id: Optional[str] = Depends(get_user_id)):
+    """원본 삭제. 행동·알림·공유 링크·공유 체크는 DB가 같이 지우고, Storage 이미지도 지운다."""
+    uid = require_user(user_id)
+    row = db_call("원본을 지우지", capture_store.delete_capture, uid, str(capture_id))
+    if row is None:
+        raise HTTPException(404, "원본을 찾을 수 없어요.")
+    capture_store.remove_image(row.get("image_path"))
+    return {"id": str(capture_id), "deleted": True}
