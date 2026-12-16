@@ -24,3 +24,9 @@ SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip()
 SUPABASE_SECRET_KEY = os.getenv("SUPABASE_SECRET_KEY", "").strip()
 SUPABASE_BUCKET = "screenshots"
 USE_DB = bool(SUPABASE_URL and SUPABASE_SECRET_KEY)
+
+# 웹 푸시 (VAPID 키). 만들기: python scripts/make_vapid_keys.py
+VAPID_PUBLIC_KEY = os.getenv("VAPID_PUBLIC_KEY", "").strip()
+VAPID_PRIVATE_KEY = os.getenv("VAPID_PRIVATE_KEY", "").strip()
+VAPID_SUBJECT = os.getenv("VAPID_SUBJECT", "").strip()  # 예) mailto:team@example.com
+USE_PUSH = bool(VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY and VAPID_SUBJECT)
