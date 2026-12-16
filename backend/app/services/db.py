@@ -1,6 +1,7 @@
-"""분석 결과를 Supabase 에 저장한다. 테이블 구조는 docs/db-schema.sql 참고."""
+"""분석 결과를 Supabase 에 저장하고 조회한다. 테이블 구조는 docs/db-schema.sql 참고."""
 
 import uuid
+from datetime import datetime
 
 from app import config
 from app.services.supabase_client import get_client
@@ -77,3 +78,22 @@ def save_capture(
         client.table("actions").insert(rows).execute()
 
     return capture_id
+
+
+def list_actions_in_range(user_id: str, start: datetime, end: datetime) -> list[dict]:
+    """내 행동 중 start 이상 end 미만인 것을 날짜순으로 돌려준다. 캡처 제목도 같이 가져온다.
+
+    - 날짜(datetime)가 없는 행동(visit 등)은 기간 조건에 걸리지 않아 빠진다
+    - 다른 사람 행동은 user_id 조건으로 빠진다
+    """
+    response = (
+        get_client()
+        .table("actions")
+        .select("*, captures(title)")
+        .eq("user_id", user_id)
+        .gte("datetime", start.isoformat())
+        .lt("datetime", end.isoformat())
+        .order("datetime")
+        .execute()
+    )
+    return response.data or []

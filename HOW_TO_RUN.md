@@ -33,7 +33,7 @@ uvicorn app.main:app --reload
 
 ### 테스트
 
-AI와 Supabase를 부르지 않고 후처리·로그인 확인 코드만 확인합니다. (가상환경을 켠 상태에서)
+AI와 Supabase를 부르지 않고 가짜 연결로 후처리·로그인 확인·행동 조회 코드를 확인합니다. (가상환경을 켠 상태에서)
 
 ```bash
 cd backend
@@ -107,15 +107,21 @@ backend/
 │   ├── prompts.py         AI 지시문 (docs/ai-output-format.md 와 같이 수정)
 │   ├── schemas.py         AI 응답 JSON 모양 (prompts.py 와 같이 수정)
 │   ├── routers/
-│   │   └── analyze.py     POST /analyze
+│   │   ├── analyze.py     POST /analyze
+│   │   └── actions.py     GET /actions (기간별 행동 목록, PRD 12.1)
 │   └── services/
 │       ├── ai.py          AI 호출 + 후처리 (기본값, 날짜·계좌번호 검사, 재시도)
-│       ├── db.py          분석 결과를 Supabase 에 저장
+│       ├── db.py          Supabase 저장·조회
+│       ├── action_response.py  행동 목록 응답 모양 (프론트 toAction() 과 맞춤)
+│       ├── date_range.py  기간 조회 from~to 읽기·검사
 │       ├── supabase_client.py  Supabase 연결 (저장·로그인 확인이 같이 씀)
 │       └── mock.py        키 없을 때 쓰는 예시 데이터
 ├── tests/
-│   ├── test_postprocess.py  후처리 테스트
-│   └── test_auth.py         로그인 토큰 확인 테스트
+│   ├── test_postprocess.py    후처리 테스트
+│   ├── test_auth.py           로그인 토큰 확인 테스트
+│   ├── test_date_range.py     기간 읽기·검사 테스트
+│   ├── test_actions_query.py  행동 조회·응답 모양 테스트
+│   └── test_actions_api.py    GET /actions 테스트
 └── requirements.txt
 
 frontend/
