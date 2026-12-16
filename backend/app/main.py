@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import config
-from app.routers import actions, analyze
+from app.routers import actions, analyze, push
 
 app = FastAPI(title="Screenshot Action API", version="0.1.0")
 
@@ -15,6 +15,7 @@ app.add_middleware(
 
 app.include_router(analyze.router)
 app.include_router(actions.router)
+app.include_router(push.router)
 
 
 @app.get("/health")
