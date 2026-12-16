@@ -1,0 +1,59 @@
+"""원본(captures)·행동(actions) 1건 조회·수정·삭제. 테이블 구조는 docs/db-schema.sql 참고.
+
+모든 함수가 user_id 를 같이 받아서, 다른 사람의 원본·행동은 없는 것처럼 다룬다 (None / False).
+notify_at 은 DB 트리거가 다시 계산하므로 여기서 계산하지 않는다.
+"""
+
+from app.services.supabase_client import get_client
+
+
+def _first(response) -> dict | None:
+    rows = response.data or []
+    return rows[0] if rows else None
+
+
+# ---------- 행동 ----------
+
+
+def get_action(user_id: str, action_id: str) -> dict | None:
+    response = (
+        get_client()
+        .table("actions")
+        .select("*")
+        .eq("id", action_id)
+        .eq("user_id", user_id)
+        .limit(1)
+        .execute()
+    )
+    return _first(response)
+
+
+def update_action(user_id: str, action_id: str, changes: dict) -> dict | None:
+    """바꾼 뒤의 행동을 돌려준다. 내 행동이 아니면 None."""
+    response = (
+        get_client()
+        .table("actions")
+        .update(changes)
+        .eq("id", action_id)
+        .eq("user_id", user_id)
+        .execute()
+    )
+    return _first(response)
+
+
+def insert_action(row: dict) -> dict:
+    response = get_client().table("actions").insert(row).execute()
+    return _first(response) or row
+
+
+def delete_action(user_id: str, action_id: str) -> bool:
+    """지웠으면 True. 공유 체크(share_checks)는 DB가 같이 지운다."""
+    response = (
+        get_client()
+        .table("actions")
+        .delete()
+        .eq("id", action_id)
+        .eq("user_id", user_id)
+        .execute()
+    )
+    return bool(response.data)
