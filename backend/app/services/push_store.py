@@ -1,5 +1,7 @@
 """웹 푸시 구독(push_subscriptions)과 알림 보낼 행동 조회. 테이블 구조는 docs/db-schema.sql 참고."""
 
+from datetime import datetime
+
 from app.services.supabase_client import get_client
 
 
@@ -46,3 +48,37 @@ def delete_push_subscription(user_id: str, endpoint: str) -> bool:
         .execute()
     )
     return bool(response.data)
+
+
+def delete_subscription_by_id(subscription_id: str) -> None:
+    """만료된 구독 정리 (푸시 서버가 404·410 을 돌려준 브라우저)."""
+    get_client().table("push_subscriptions").delete().eq("id", subscription_id).execute()
+
+
+def subscriptions_for_users(user_ids: list[str]) -> list[dict]:
+    if not user_ids:
+        return []
+    response = get_client().table("push_subscriptions").select("*").in_("user_id", user_ids).execute()
+    return response.data or []
+
+
+# ---------- 알림 보낼 행동 ----------
+
+
+def claim_due_actions(now: datetime) -> list[dict]:
+    """보낼 시각이 지났고, 아직 안 보냈고, 미완료인 행동을 '보냄'으로 표시하면서 가져온다.
+
+    표시와 조회를 한 번에 해서, 발송 요청이 겹쳐 와도 같은 알림을 두 번 보내지 않는다
+    (먼저 표시한 쪽만 행동을 받는다).
+    """
+    stamp = now.isoformat()
+    response = (
+        get_client()
+        .table("actions")
+        .update({"notified_at": stamp})
+        .lte("notify_at", stamp)
+        .is_("notified_at", "null")
+        .eq("status", "todo")
+        .execute()
+    )
+    return response.data or []
