@@ -54,6 +54,46 @@ create index actions_notify_idx on actions (notify_at)
 -- 내가 올린 캡처 목록
 create index captures_user_idx on captures (user_id, created_at);
 
+-- 공유 링크: 공지(캡처) 1개당 링크 1개
+create table shares (
+  id uuid primary key default gen_random_uuid(),
+  capture_id uuid not null unique references captures(id) on delete cascade, -- 다시 만들면 같은 줄을 고침
+  user_id uuid,                          -- 공유한 사람 ("공유 중인 공지" 목록 조회용)
+  token text not null unique,            -- 링크에 들어가는 랜덤 값 (백엔드에서 secrets.token_urlsafe로 만듦)
+  include_fields jsonb not null default '{}', -- 공유할 항목. 예: {"account": true} 면 계좌번호 포함
+  expires_at timestamptz,                -- 이 시각이 지나면 링크 만료 (null이면 만료 없음)
+  created_at timestamptz not null default now()
+);
+
+create index shares_user_idx on shares (user_id, created_at);
+
+-- 공유받은 사람의 완료 체크: 닉네임 + 행동마다 1줄
+create table share_checks (
+  id uuid primary key default gen_random_uuid(),
+  share_id uuid not null references shares(id) on delete cascade,
+  action_id uuid not null references actions(id) on delete cascade,
+  nickname text not null,
+  done boolean not null default true,    -- 체크를 풀면 false
+  updated_at timestamptz not null default now(),
+  unique (share_id, action_id, nickname) -- 같은 사람이 다시 누르면 같은 줄을 고침
+);
+
+-- 웹 푸시 구독: 기기(브라우저)마다 1줄. 푸시를 못 받으면 email만 있는 줄도 가능
+create table push_subscriptions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null,
+  endpoint text unique,                  -- 브라우저가 준 푸시 주소
+  keys jsonb,                            -- {"p256dh": "...", "auth": "..."}
+  email text,                            -- 이메일 알림용 (선택)
+  created_at timestamptz not null default now(),
+  check (endpoint is not null or email is not null)
+);
+
+create index push_subscriptions_user_idx on push_subscriptions (user_id);
+
 -- 보안: 백엔드 비밀 키 말고는 읽고 쓰지 못하게 잠그기
 alter table captures enable row level security;
 alter table actions enable row level security;
+alter table shares enable row level security;
+alter table share_checks enable row level security;
+alter table push_subscriptions enable row level security;
