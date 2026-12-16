@@ -1,4 +1,4 @@
-"""웹 푸시 구독 API(app/routers/push.py) 테스트.
+"""웹 푸시 구독 API(app/routers/push.py)와 알림 발송 API(app/routers/reminders.py) 테스트.
 DB·발송 함수를 가짜로 바꾸고 TestClient 로 실제 요청처럼 부른다.
 backend 폴더에서: python -m unittest discover -s tests"""
 
@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 from app import config
 from app.auth import get_user_id
 from app.main import app
+from app.routers import reminders as reminders_router
 from app.services import push_store
 
 SUB = {
@@ -106,6 +107,40 @@ class UnsubscribeTest(PushApiBase):
     def test_없는_구독은_404(self):
         res = self.client.request("DELETE", "/push-subscriptions", json={"endpoint": "https://push.example/none"})
         self.assertEqual(res.status_code, 404)
+
+
+class SendRemindersApiTest(unittest.TestCase):
+    def call(self, secret="s3cret", configured="s3cret", use_push=True, use_email=False, error=None):
+        def fake_send():
+            if error:
+                raise error
+            return {"due": 1, "pushed": 1, "emailed": 0, "undelivered": 0, "expired_subscriptions": 0}
+
+        headers = {"X-Reminder-Secret": secret} if secret is not None else {}
+        with patch.object(config, "REMINDER_SECRET", configured), patch.object(config, "USE_DB", True), patch.object(
+            config, "USE_PUSH", use_push
+        ), patch.object(config, "USE_EMAIL", use_email), patch.object(reminders_router, "send_due_reminders", fake_send):
+            return TestClient(app).post("/reminders/send", headers=headers)
+
+    def test_비밀_값이_맞으면_발송(self):
+        res = self.call()
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json()["pushed"], 1)
+
+    def test_비밀_값이_틀리거나_없으면_401(self):
+        self.assertEqual(self.call(secret="wrong").status_code, 401)
+        self.assertEqual(self.call(secret=None).status_code, 401)
+
+    def test_서버에_비밀_값이_없으면_503(self):
+        self.assertEqual(self.call(configured="").status_code, 503)
+
+    def test_보낼_방법이_없으면_503(self):
+        self.assertEqual(self.call(use_push=False, use_email=False).status_code, 503)
+
+    def test_오류는_500(self):
+        res = self.call(error=RuntimeError("DB 비밀 내용"))
+        self.assertEqual(res.status_code, 500)
+        self.assertNotIn("비밀", res.json()["detail"])
 
 
 if __name__ == "__main__":
