@@ -26,3 +26,22 @@ def to_action_response(row: dict) -> dict:
     capture = row.get("captures") or {}
     item["captures"] = {"title": capture.get("title") or ""}
     return item
+
+
+# 원본 상세·수정 응답에 더 보내는 칸 (프론트 toActionDetail() 이 읽는 칸)
+DETAIL_FIELDS = (
+    "evidence",
+    "lead_time_reason",
+    "quick_actions",
+    "requirements",
+    "edited_by_user",
+    "capacity",
+)
+
+
+def to_action_detail(row: dict) -> dict:
+    """DB 행 1개 → 상세 응답 1개 (목록 칸 + 근거 문장·실행 버튼 등)."""
+    item = to_action_response(row)
+    for field in DETAIL_FIELDS:
+        item[field] = row.get(field)
+    return item
