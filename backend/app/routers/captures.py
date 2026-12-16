@@ -4,7 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.auth import get_user_id
-from app.request_schemas import NOT_NULL_ACTION_FIELDS, ActionCreate
+from app.request_schemas import NOT_NULL_ACTION_FIELDS, NOT_NULL_CAPTURE_FIELDS, ActionCreate, CaptureUpdate
 from app.routers.common import db_call, reject_nulls, require_user
 from app.services import capture_store
 from app.services.action_defaults import fill_lead_time
@@ -49,4 +49,23 @@ def _capture_detail(uid: str, capture_id: str) -> dict:
 def get_capture(capture_id: UUID, user_id: Optional[str] = Depends(get_user_id)):
     """원본 + 행동 상세. 원본 이미지는 1시간 동안 열 수 있는 주소(image_url)로 보낸다."""
     uid = require_user(user_id)
+    return _capture_detail(uid, str(capture_id))
+
+
+@router.patch("/captures/{capture_id}")
+def update_capture(
+    capture_id: UUID,
+    body: CaptureUpdate,
+    user_id: Optional[str] = Depends(get_user_id),
+):
+    """원본 제목·설명·동네 수정. 예) {"title": "MT 공지"}. 응답은 GET /captures/{id} 와 같다."""
+    uid = require_user(user_id)
+    changes = body.changes()
+    if not changes:
+        raise HTTPException(400, "바꿀 내용을 보내 주세요.")
+    reject_nulls(changes, NOT_NULL_CAPTURE_FIELDS)
+
+    updated = db_call("원본을 고치지", capture_store.update_capture, uid, str(capture_id), changes)
+    if not updated:
+        raise HTTPException(404, "원본을 찾을 수 없어요.")
     return _capture_detail(uid, str(capture_id))
