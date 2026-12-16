@@ -57,3 +57,19 @@ def delete_action(user_id: str, action_id: str) -> bool:
         .execute()
     )
     return bool(response.data)
+
+
+# ---------- 원본 ----------
+
+
+def capture_exists(user_id: str, capture_id: str) -> bool:
+    response = (
+        get_client()
+        .table("captures")
+        .select("id")
+        .eq("id", capture_id)
+        .eq("user_id", user_id)
+        .limit(1)
+        .execute()
+    )
+    return bool(response.data)
