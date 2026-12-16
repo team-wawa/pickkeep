@@ -5,7 +5,9 @@
 """
 
 import json
+import smtplib
 from datetime import datetime, timedelta, timezone
+from email.message import EmailMessage
 
 from app import config
 
@@ -78,4 +80,29 @@ def send_push(subscription: dict, message: dict) -> str:
         return FAILED
     except Exception as e:
         print(f"[푸시 실패] {e}")
+        return FAILED
+
+
+def send_email(to: str, message: dict) -> str:
+    """이메일 1통. SENT / FAILED."""
+    mail = EmailMessage()
+    mail["Subject"] = message["title"]
+    mail["From"] = config.SMTP_FROM
+    mail["To"] = to
+    lines = [message["title"], message["body"], "", f"열어 보기: {message['url']}"]
+    mail.set_content("\n".join(line for line in lines if line is not None))
+    try:
+        # 465 는 처음부터 암호화(SSL), 그 외(587 등)는 연결 후 STARTTLS
+        if config.SMTP_PORT == 465:
+            smtp = smtplib.SMTP_SSL(config.SMTP_HOST, config.SMTP_PORT, timeout=10)
+        else:
+            smtp = smtplib.SMTP(config.SMTP_HOST, config.SMTP_PORT, timeout=10)
+            smtp.starttls()
+        with smtp:
+            if config.SMTP_USER:
+                smtp.login(config.SMTP_USER, config.SMTP_PASSWORD)
+            smtp.send_message(mail)
+        return SENT
+    except Exception as e:
+        print(f"[이메일 실패] {e}")
         return FAILED
