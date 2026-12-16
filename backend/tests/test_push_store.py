@@ -1,12 +1,15 @@
-"""웹 푸시 구독 저장·삭제(app/services/push_store.py) 테스트.
+"""웹 푸시 구독·알림 대상 조회(app/services/push_store.py) 테스트.
 Supabase에 실제로 요청하지 않고, 어떤 조건으로 물어보는지만 가짜 연결로 확인한다.
 backend 폴더에서: python -m unittest discover -s tests"""
 
 import unittest
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import patch
 
 from app.services import push_store
+
+KST = timezone(timedelta(hours=9))
 
 
 class FakeQuery:
@@ -35,6 +38,18 @@ class PushStoreTest(unittest.TestCase):
             result = fn(*args)
         return result, tables, query.calls
 
+    def test_보낼_행동은_표시하면서_가져옴(self):
+        now = datetime(2026, 12, 18, 9, 0, tzinfo=KST)
+        rows = [{"id": "a1"}]
+        result, tables, calls = self.run_store(push_store.claim_due_actions, now, results=[rows])
+        self.assertEqual(result, rows)
+        self.assertEqual(tables, ["actions"])
+        stamp = now.isoformat()
+        self.assertIn(("update", {"notified_at": stamp}), calls)
+        self.assertIn(("lte", "notify_at", stamp), calls)
+        self.assertIn(("is_", "notified_at", "null"), calls)
+        self.assertIn(("eq", "status", "todo"), calls)
+
     def test_구독은_endpoint_기준으로_덮어씀(self):
         keys = {"p256dh": "k", "auth": "a"}
         _, tables, calls = self.run_store(
@@ -61,6 +76,14 @@ class PushStoreTest(unittest.TestCase):
         _, _, calls = self.run_store(push_store.delete_push_subscription, "u1", "https://push/abc")
         self.assertIn(("eq", "user_id", "u1"), calls)
         self.assertIn(("eq", "endpoint", "https://push/abc"), calls)
+
+    def test_사용자_목록이_비면_조회_안_함(self):
+        result, tables, _ = self.run_store(push_store.subscriptions_for_users, [])
+        self.assertEqual((result, tables), ([], []))
+
+    def test_사용자들의_구독_조회(self):
+        _, _, calls = self.run_store(push_store.subscriptions_for_users, ["u1", "u2"])
+        self.assertIn(("in_", "user_id", ["u1", "u2"]), calls)
 
 
 if __name__ == "__main__":
