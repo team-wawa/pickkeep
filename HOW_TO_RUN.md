@@ -96,6 +96,55 @@ export function getActions(from, to) {
 }
 ```
 
+## 알림 (웹 푸시·이메일)
+
+행동의 `notify_at`(DB 트리거가 계산)이 지나면 `pg_cron`이 1분마다 `POST /reminders/send`를 불러 알림을 보냅니다. 웹 푸시를 받을 기기가 없으면 이메일로 보냅니다.
+
+### 처음 한 번 설정 (백엔드)
+
+1. **VAPID 키 만들기** (팀에서 한 번만, 키를 바꾸면 기존 구독이 모두 끊김)
+   ```bash
+   cd backend
+   python scripts/make_vapid_keys.py
+   ```
+   출력된 두 줄을 `backend/.env`와 Render 환경변수에 넣고, `VAPID_SUBJECT=mailto:팀메일`도 채웁니다.
+2. **`REMINDER_SECRET`** 에 긴 랜덤 문자열을 넣습니다 (`.env`와 Render 둘 다).
+   `python -c "import secrets; print(secrets.token_urlsafe(32))"`
+3. (선택) 이메일 알림: `SMTP_HOST`·`SMTP_PORT`·`SMTP_USER`·`SMTP_PASSWORD`·`SMTP_FROM`. 비우면 이메일은 보내지 않습니다.
+4. **pg_cron 등록**: 백엔드를 배포한 뒤 `docs/migrations/2026-12-18_reminder_cron.sql`을 Supabase SQL Editor에서 실행합니다.
+   파일 안 1번(Vault에 주소·비밀 값 저장)은 실제 값으로 바꿔서 따로 실행하고, 값은 커밋하지 않습니다.
+
+### 프론트에서 구독하기
+
+| API | 설명 |
+|---|---|
+| `GET /push-subscriptions/public-key` | `{ "public_key": "..." }`. `pushManager.subscribe({ applicationServerKey })`에 넣는 값 (로그인 필요 없음) |
+| `POST /push-subscriptions` | 로그인 토큰. 본문은 `subscription.toJSON()` 그대로 (`{ endpoint, keys: { p256dh, auth } }`). 이메일도 받으려면 `email` 추가, 이메일만이면 `{ "email": "..." }` |
+| `DELETE /push-subscriptions` | 로그인 토큰. `{ "endpoint": "..." }` → 알림 끄기 |
+
+서비스워커가 받는 푸시 내용(JSON):
+
+```json
+{ "title": "📝 MT 신청하기", "body": "12월 20일(일) 18:00 · 하루 전 알림", "url": "https://배포주소/captures/<원본 id>", "action_id": "<행동 id>" }
+```
+
+`title`·`body`로 알림을 띄우고, 알림을 누르면 `url`을 엽니다. (아이폰은 홈 화면에 추가한 뒤에만 웹 푸시를 받습니다)
+
+### 손으로 발송해 보기 (로컬)
+
+```bash
+curl -X POST http://localhost:8000/reminders/send -H "X-Reminder-Secret: <REMINDER_SECRET>"
+```
+
+응답 `{"due": 보낼 행동 수, "pushed": 푸시 성공, "emailed": 이메일 성공, "undelivered": 받을 곳 없음, "expired_subscriptions": 지운 만료 구독}`
+
+### 관련 파일 (backend)
+
+- `app/routers/push.py`: 구독 API, `app/routers/reminders.py`: 발송 API (비밀 값 확인)
+- `app/services/reminders.py`: 발송 흐름, `app/services/notifier.py`: 알림 문구·웹 푸시·이메일, `app/services/push_store.py`: 구독·보낼 행동 DB
+- `scripts/make_vapid_keys.py`: VAPID 키 만들기
+- 테스트: `tests/test_push_api.py`, `test_push_store.py`, `test_reminders.py`, `test_notifier.py`
+
 ## 폴더 구조
 
 ```
