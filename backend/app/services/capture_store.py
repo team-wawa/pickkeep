@@ -73,3 +73,42 @@ def capture_exists(user_id: str, capture_id: str) -> bool:
         .execute()
     )
     return bool(response.data)
+
+
+def get_capture(user_id: str, capture_id: str) -> dict | None:
+    """원본 1개와 그 행동 전부. 내 원본이 아니면 None."""
+    response = (
+        get_client()
+        .table("captures")
+        .select("*, actions(*)")
+        .eq("id", capture_id)
+        .eq("user_id", user_id)
+        .limit(1)
+        .execute()
+    )
+    return _first(response)
+
+
+def update_capture(user_id: str, capture_id: str, changes: dict) -> bool:
+    response = (
+        get_client()
+        .table("captures")
+        .update(changes)
+        .eq("id", capture_id)
+        .eq("user_id", user_id)
+        .execute()
+    )
+    return bool(response.data)
+
+
+def delete_capture(user_id: str, capture_id: str) -> dict | None:
+    """지운 원본을 돌려준다 (이미지 경로 확인용). 행동·공유 링크·체크는 DB가 같이 지운다."""
+    response = (
+        get_client()
+        .table("captures")
+        .delete()
+        .eq("id", capture_id)
+        .eq("user_id", user_id)
+        .execute()
+    )
+    return _first(response)
