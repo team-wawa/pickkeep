@@ -4,6 +4,7 @@
 프론트 서비스워커는 이 값으로 알림을 띄우고, 알림을 누르면 url 을 연다.
 """
 
+import json
 from datetime import datetime, timedelta, timezone
 
 from app import config
@@ -21,6 +22,14 @@ EMOJI = {
     "expiry": "⏰",
 }
 DEFAULT_EMOJI = "🔔"
+
+# 푸시 서버가 알림을 들고 있을 최대 시간 (휴대폰이 꺼져 있어도 이 안에 켜지면 받음)
+PUSH_TTL_SECONDS = 24 * 60 * 60
+
+# 결과
+SENT = "sent"
+GONE = "gone"  # 구독이 만료됨 → 지워야 함
+FAILED = "failed"
 
 
 def when_text(action: dict) -> str:
@@ -45,3 +54,28 @@ def build_message(action: dict) -> dict:
         "url": f"{config.FRONTEND_URL}/captures/{action['capture_id']}",
         "action_id": action["id"],
     }
+
+
+def send_push(subscription: dict, message: dict) -> str:
+    """구독 1개로 웹 푸시. SENT / GONE(만료된 구독) / FAILED."""
+    from pywebpush import WebPushException, webpush
+
+    try:
+        webpush(
+            subscription_info={"endpoint": subscription["endpoint"], "keys": subscription["keys"]},
+            data=json.dumps(message, ensure_ascii=False),
+            vapid_private_key=config.VAPID_PRIVATE_KEY,
+            vapid_claims={"sub": config.VAPID_SUBJECT},
+            ttl=PUSH_TTL_SECONDS,
+            timeout=10,
+        )
+        return SENT
+    except WebPushException as e:
+        status = getattr(e.response, "status_code", None)
+        if status in (404, 410):
+            return GONE
+        print(f"[푸시 실패] {status}: {e}")
+        return FAILED
+    except Exception as e:
+        print(f"[푸시 실패] {e}")
+        return FAILED
