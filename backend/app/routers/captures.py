@@ -8,7 +8,7 @@ from app.request_schemas import NOT_NULL_ACTION_FIELDS, ActionCreate
 from app.routers.common import db_call, reject_nulls, require_user
 from app.services import capture_store
 from app.services.action_defaults import fill_lead_time
-from app.services.action_response import to_action_detail
+from app.services.action_response import to_action_detail, to_capture_detail
 
 router = APIRouter()
 
@@ -36,3 +36,17 @@ def create_action(
 
     saved = db_call("행동을 추가하지", capture_store.insert_action, row)
     return to_action_detail(saved)
+
+
+def _capture_detail(uid: str, capture_id: str) -> dict:
+    row = db_call("원본을 불러오지", capture_store.get_capture, uid, capture_id)
+    if row is None:
+        raise HTTPException(404, "원본을 찾을 수 없어요.")
+    return to_capture_detail(row, capture_store.image_url(row.get("image_path")))
+
+
+@router.get("/captures/{capture_id}")
+def get_capture(capture_id: UUID, user_id: Optional[str] = Depends(get_user_id)):
+    """원본 + 행동 상세. 원본 이미지는 1시간 동안 열 수 있는 주소(image_url)로 보낸다."""
+    uid = require_user(user_id)
+    return _capture_detail(uid, str(capture_id))
