@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app import config
 from app.auth import get_user_id
-from app.push_schemas import PushSubscriptionCreate
+from app.push_schemas import PushSubscriptionCreate, PushSubscriptionDelete
 from app.routers.common import db_call, require_user
 from app.services import push_store
 
@@ -35,3 +35,13 @@ def subscribe(body: PushSubscriptionCreate, user_id: Optional[str] = Depends(get
     else:
         row = db_call("알림 이메일을 저장하", push_store.save_email_only, uid, body.email)
     return {"id": row.get("id"), "endpoint": row.get("endpoint"), "email": row.get("email")}
+
+
+@router.delete("/push-subscriptions")
+def unsubscribe(body: PushSubscriptionDelete, user_id: Optional[str] = Depends(get_user_id)):
+    """알림 끄기. 이 브라우저(endpoint)의 구독을 지운다."""
+    uid = require_user(user_id)
+    deleted = db_call("알림 구독을 지우", push_store.delete_push_subscription, uid, body.endpoint)
+    if not deleted:
+        raise HTTPException(404, "구독을 찾을 수 없어요.")
+    return {"endpoint": body.endpoint, "deleted": True}
