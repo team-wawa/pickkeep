@@ -159,7 +159,10 @@ class ApiTestBase(unittest.TestCase):
 
     def setUp(self):
         self.store = FakeStore()
-        names = ["get_action", "update_action", "insert_action", "delete_action", "capture_exists"]
+        names = [
+            "get_action", "update_action", "insert_action", "delete_action", "get_capture",
+            "capture_exists", "update_capture", "delete_capture", "image_url", "remove_image",
+        ]
         self.patches = [patch.object(capture_store, n, getattr(self.store, n)) for n in names]
         self.patches.append(patch.object(config, "USE_DB", self.use_db))
         for p in self.patches:
@@ -289,11 +292,70 @@ class CreateActionTest(ApiTestBase):
         self.assertNotIn("new-id", self.store.actions)
 
 
+class GetCaptureTest(ApiTestBase):
+    def test_원본과_행동_상세(self):
+        res = self.client.get(f"/captures/{CAP}")
+        self.assertEqual(res.status_code, 200)
+        body = res.json()
+        self.assertEqual(body["title"], "겨울 캠프 공지")
+        self.assertEqual(body["image_url"], f"https://signed.example/{CAP}.png")
+        self.assertEqual(len(body["actions"]), 2)
+        self.assertIn("evidence", body["actions"][0])
+
+    def test_날짜_있는_행동이_먼저(self):
+        body = self.client.get(f"/captures/{CAP}").json()
+        self.assertEqual([a["id"] for a in body["actions"]], [ACT_DATED, ACT_UNDATED])
+
+    def test_내부_칸은_보내지_않음(self):
+        body = self.client.get(f"/captures/{CAP}").json()
+        for field in ("user_id", "ai_raw", "image_path"):
+            self.assertNotIn(field, body)
+
+    def test_남의_원본은_404(self):
+        self.assertEqual(self.client.get(f"/captures/{OTHER_CAP}").status_code, 404)
+
+
+class UpdateCaptureTest(ApiTestBase):
+    def test_제목_수정하면_상세를_돌려줌(self):
+        res = self.client.patch(f"/captures/{CAP}", json={"title": "MT 공지"})
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json()["title"], "MT 공지")
+        self.assertEqual(len(res.json()["actions"]), 2)
+
+    def test_빈_요청은_400(self):
+        self.assertEqual(self.client.patch(f"/captures/{CAP}", json={}).status_code, 400)
+
+    def test_제목을_비우면_400(self):
+        self.assertEqual(self.client.patch(f"/captures/{CAP}", json={"title": None}).status_code, 400)
+
+    def test_고칠_수_없는_칸은_422(self):
+        self.assertEqual(self.client.patch(f"/captures/{CAP}", json={"category": "chat"}).status_code, 422)
+
+    def test_남의_원본은_404(self):
+        res = self.client.patch(f"/captures/{OTHER_CAP}", json={"title": "가로채기"})
+        self.assertEqual(res.status_code, 404)
+        self.assertEqual(self.store.captures[OTHER_CAP]["title"], "남의 공지")
+
+
+class DeleteCaptureTest(ApiTestBase):
+    def test_원본_행동_이미지_삭제(self):
+        res = self.client.delete(f"/captures/{CAP}")
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json(), {"id": CAP, "deleted": True})
+        self.assertNotIn(CAP, self.store.captures)
+        self.assertEqual(self.store.removed_images, [f"{CAP}.png"])
+
+    def test_남의_원본은_404(self):
+        self.assertEqual(self.client.delete(f"/captures/{OTHER_CAP}").status_code, 404)
+        self.assertEqual(self.store.removed_images, [])
+
+
 class NoDbTest(ApiTestBase):
     use_db = False
     user = None
 
     def test_DB_설정이_없으면_503(self):
+        self.assertEqual(self.client.get(f"/captures/{CAP}").status_code, 503)
         self.assertEqual(self.client.patch(f"/actions/{ACT_DATED}", json={"status": "done"}).status_code, 503)
 
 
