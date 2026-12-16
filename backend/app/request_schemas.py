@@ -65,3 +65,19 @@ class ActionCreate(ActionUpdate):
 
     title: str = Field(min_length=1, max_length=200)
     action_type: ActionType = "other"
+
+
+NOT_NULL_CAPTURE_FIELDS = {"title"}
+
+
+class CaptureUpdate(BaseModel):
+    """PATCH /captures/{id}: 원본 제목·설명·동네만 고친다. 예) {"title": "MT 공지"}"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    title: Optional[str] = Field(default=None, min_length=1, max_length=200)
+    summary: Optional[str] = Field(default=None, max_length=2000)
+    area_tag: Optional[str] = Field(default=None, max_length=50)
+
+    def changes(self) -> dict:
+        return self.model_dump(exclude_unset=True, mode="json")
