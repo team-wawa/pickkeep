@@ -4,7 +4,12 @@
 notify_at 은 DB 트리거가 다시 계산하므로 여기서 계산하지 않는다.
 """
 
+from app import config
 from app.services.supabase_client import get_client
+
+
+# 원본 이미지 주소 유효 시간 (초)
+IMAGE_URL_SECONDS = 60 * 60
 
 
 def _first(response) -> dict | None:
@@ -112,3 +117,30 @@ def delete_capture(user_id: str, capture_id: str) -> dict | None:
         .execute()
     )
     return _first(response)
+
+
+# ---------- 이미지 ----------
+
+
+def image_url(image_path: str | None) -> str | None:
+    """Storage 경로 → 화면에서 열 수 있는 주소 (1시간 유효). 실패하면 None (화면은 이미지 없이 보임)."""
+    if not image_path:
+        return None
+    try:
+        signed = get_client().storage.from_(config.SUPABASE_BUCKET).create_signed_url(
+            image_path, IMAGE_URL_SECONDS
+        )
+    except Exception as e:
+        print(f"[이미지 주소 실패] {image_path}: {e}")
+        return None
+    return signed.get("signedURL") or signed.get("signedUrl")
+
+
+def remove_image(image_path: str | None) -> None:
+    """원본을 지울 때 Storage 이미지도 지운다. 실패해도 원본 삭제는 그대로 둔다."""
+    if not image_path:
+        return
+    try:
+        get_client().storage.from_(config.SUPABASE_BUCKET).remove([image_path])
+    except Exception as e:
+        print(f"[이미지 삭제 실패] {image_path}: {e}")
