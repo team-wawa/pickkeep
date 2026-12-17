@@ -113,6 +113,9 @@ backend/
 │   │   ├── captures.py    GET·PATCH·DELETE /captures/{id}, POST /captures/{id}/actions
 │   │   ├── shares.py      POST·GET /captures/{id}/share (공유 링크 만들기·현황판, PRD 12.2), GET /shares (12.4)
 │   │   ├── share_public.py  GET /share/{token}, POST /share/{token}/check (로그인 없이, PRD 12.3)
+│   │   ├── places.py      GET /places (저장 장소, PRD 12.5)
+│   │   ├── appointments.py  POST /appointments (약속 등록)
+│   │   ├── manual.py      POST /captures/manual (분석 실패 캡처 직접 입력)
 │   │   └── common.py      라우터 공용 (DB 설정 확인, DB 오류 → 500)
 │   └── services/
 │       ├── ai.py          AI 호출 + 후처리 (기본값, 날짜·계좌번호 검사, 재시도)
@@ -124,6 +127,8 @@ backend/
 │       ├── share_token.py      공유 링크 토큰·주소 만들기
 │       ├── share_response.py   공유 페이지 응답 모양 (숨길 항목 빼기, 계좌번호·링크 거르기)
 │       ├── my_shares_response.py  공유 중인 공지 목록 응답 모양 (다음 기한·완료 인원)
+│       ├── manual_store.py     저장 장소 조회, 직접 등록한 원본·행동 저장
+│       ├── manual_rows.py      약속·직접 입력 → DB 행 (manual, 알림 기본값)
 │       ├── date_range.py  기간 조회 from~to 읽기·검사
 │       ├── supabase_client.py  Supabase 연결 (저장·로그인 확인이 같이 씀)
 │       └── mock.py        키 없을 때 쓰는 예시 데이터
@@ -141,7 +146,10 @@ backend/
 │   ├── test_share_response.py 공유 페이지 응답 모양 테스트
 │   ├── test_share_public_api.py  공유 열람·완료 체크 API 테스트
 │   ├── test_my_shares_response.py  공유 중인 공지 목록 응답 모양 테스트
-│   └── test_my_shares_api.py  GET /shares API 테스트
+│   ├── test_my_shares_api.py  GET /shares API 테스트
+│   ├── test_manual_store.py   저장 장소·직접 저장 DB 함수 테스트
+│   ├── test_manual_rows.py    약속·직접 입력 행 만들기 테스트
+│   └── test_manual_api.py     장소·약속·직접 입력 API 테스트
 └── requirements.txt
 
 frontend/
