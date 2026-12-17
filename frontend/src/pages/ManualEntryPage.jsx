@@ -147,7 +147,11 @@ export default function ManualEntryPage() {
         />
       ))}
 
-      <button type="button" className="btn btn-ghost" onClick={() => setTodos((l) => [...l, newTodo()])}>
+      <button
+        type="button"
+        className="btn btn-ghost"
+        onClick={() => setTodos((l) => [...l, newTodo()])}
+      >
         + 할 일 추가
       </button>
 
