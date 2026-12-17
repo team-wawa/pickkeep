@@ -19,7 +19,7 @@ function toSharedAction(row) {
     title: row.title,
     datetime: row.datetime ?? null,
     allDay: Boolean(row.all_day),
-    note: row.note ?? '',
+    requirements: Array.isArray(row.requirements) ? row.requirements.filter((r) => typeof r === 'string') : [], // 준비물·조건
     quickActions: row.quick_actions ?? [],
     checkedBy: row.checked_by ?? [], // 완료 체크한 사람들의 닉네임
   }

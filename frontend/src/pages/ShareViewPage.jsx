@@ -11,7 +11,7 @@ import './ShareViewPage.css'
 // 보여주는 데이터: 공유된 원본의 제목, 요약, 행동, 실행 버튼 (원본 이미지·evidence·organizer 는 숨김)
 // - 닉네임 입력: 같은 기기에서 다시 열면 그대로 보이도록 기기에 저장
 // - 행동별 완료 체크 (닉네임이 있어야 체크할 수 있다)
-// - 실행 버튼: 계좌번호 복사·링크 열기·전화 걸기 + 캘린더에 추가
+// - 실행 버튼: 계좌번호 복사·링크 열기·전화 걸기
 const NICKNAME_KEY = 'share-nickname'
 
 function loadNickname() {
@@ -123,12 +123,11 @@ export default function ShareViewPage() {
   )
 }
 
-// 행동 1개: 종류 배지, 날짜, 제목, 메모, 실행 버튼, 완료 체크
+// 행동 1개: 종류 배지, 날짜, 제목, 준비물·조건, 실행 버튼, 완료 체크
 function SharedActionCard({ action, checked, onCheck }) {
   const dateText = action.datetime
     ? `${formatDateTime(action.datetime, action.allDay)}${action.allDay ? '까지' : ''}`
     : ''
-  const calendarUrl = makeCalendarUrl(action)
 
   return (
     <div className="card card-lg">
@@ -137,17 +136,14 @@ function SharedActionCard({ action, checked, onCheck }) {
         <span className="muted">{dateText}</span>
       </div>
       <h2 className="share-action-title">{action.title}</h2>
-      {action.note && <span className="muted">{action.note}</span>}
+      {action.requirements.length > 0 && (
+        <span className="muted">{action.requirements.join(' · ')}</span>
+      )}
 
       <div className="share-buttons">
         {action.quickActions.map((qa, i) => (
           <QuickButton key={i} qa={qa} />
         ))}
-        {calendarUrl && (
-          <a className="chip" href={calendarUrl} target="_blank" rel="noopener noreferrer">
-            캘린더에 추가
-          </a>
-        )}
       </div>
 
       <label className="share-check">
@@ -163,6 +159,8 @@ function QuickButton({ qa }) {
   const [copied, setCopied] = useState(false)
 
   if (qa.type === 'link') {
+    // javascript: 같은 주소가 들어오면 눌렀을 때 코드가 실행되므로 http(s)만 버튼으로 보여준다
+    if (!isWebUrl(qa.value)) return null
     return (
       <a className="chip" href={qa.value} target="_blank" rel="noopener noreferrer">
         {qa.label}
@@ -192,25 +190,7 @@ function QuickButton({ qa }) {
   )
 }
 
-// 구글 캘린더에 일정 추가하는 링크 (API 키 없음). 날짜가 없으면 버튼을 숨긴다
-function makeCalendarUrl(action) {
-  if (!action.datetime) return null
-  const start = new Date(action.datetime)
-  if (Number.isNaN(start.getTime())) return null
-
-  const pad = (n) => String(n).padStart(2, '0')
-  const day = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`
-  const stamp = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
-
-  let dates
-  if (action.allDay) {
-    const next = new Date(start)
-    next.setDate(next.getDate() + 1)
-    dates = `${day(start)}/${day(next)}`
-  } else {
-    const end = new Date(start.getTime() + 60 * 60 * 1000)
-    dates = `${stamp(start)}/${stamp(end)}`
-  }
-  const query = new URLSearchParams({ action: 'TEMPLATE', text: action.title, dates })
-  return `https://calendar.google.com/calendar/render?${query}`
+// http:// 또는 https://로 시작하는 주소만 true
+function isWebUrl(value) {
+  return /^https?:\/\//i.test(String(value ?? '').trim())
 }
