@@ -663,6 +663,69 @@ GET /captures/{id}/share
 | 500  | DB 조회·저장 실패                                                          |
 | 503  | 서버에 Supabase 설정이 없음                                                |
 
+### 12.3 `GET /share/{token}`, `POST /share/{token}/check` 공유 열람·완료 체크 (구현 완료, #85)
+
+공유받은 사람이 쓴다. **로그인 없이** 링크 토큰만으로 부른다. 프론트에서는 `src/api/shares.js`의 `getSharedPage()`·`checkSharedAction()`이 쓴다.
+
+**공유 페이지**
+
+```
+GET /share/{token}
+```
+
+```json
+{
+  "title": "겨울 캠프 공지",
+  "summary": "참가 신청과 입금 안내",
+  "actions": [
+    {
+      "id": "uuid",
+      "action_type": "payment",
+      "title": "참가비 입금하기",
+      "datetime": "2026-12-12T23:59:00+09:00",
+      "all_day": true,
+      "note": "정문 앞 · 준비물: 신분증",
+      "quick_actions": [{ "type": "link", "label": "신청서 열기", "value": "https://..." }],
+      "capacity": 30,
+      "checked_by": ["지민", "하늘"]
+    }
+  ]
+}
+```
+
+- **보내지 않는 것:** 원본 이미지, 근거 문장, 주최자, AI 원본, 사용자 id (DB에서 처음부터 가져오지 않음)
+- 계좌번호 복사 버튼은 공유할 때 계좌번호 공유를 고른 경우에만
+- 링크 버튼은 `http://`·`https://` 주소만
+- `note`: 장소 · 준비물을 한 줄로 (없으면 빈 문자열)
+- `checked_by`: 이 행동을 완료한 닉네임, 먼저 체크한 순서. 행동은 날짜순, 날짜 없는 행동은 뒤로
+
+**완료 체크 / 해제**
+
+```
+POST /share/{token}/check
+
+{ "action_id": "uuid", "nickname": "지민", "done": true }
+```
+
+```json
+{ "action_id": "uuid", "nickname": "지민", "done": true, "checked_by": ["지민"] }
+```
+
+- `done`을 안 보내면 `true`. 체크를 풀 때는 `false`
+- 닉네임은 1~20자, 앞뒤 공백은 뺀다. 같은 사람이 다시 눌러도 한 줄만 (`share_checks` unique)
+- 참여 가능 인원(`capacity`)이 다 차면 새로 체크할 수 없다. 이미 체크한 사람이 다시 누르거나 푸는 건 된다
+
+**오류**
+
+| 코드 | 언제                                                                     |
+| ---- | ------------------------------------------------------------------------ |
+| 404  | 없는 링크, 이 공지에 없는 행동                                           |
+| 409  | 참여 가능 인원이 다 참                                                   |
+| 410  | 만료된 링크 (`shares.expires_at`이 지남)                                 |
+| 422  | 닉네임이 비었거나 20자 초과, `action_id`가 uuid가 아님, 모르는 칸이 있음 |
+| 500  | DB 조회·저장 실패                                                        |
+| 503  | 서버에 Supabase 설정이 없음                                              |
+
 ## 13. AI 설계
 
 v1.0과 같다. 캘린더 탭은 AI 결과 형식을 바꾸지 않는다.
