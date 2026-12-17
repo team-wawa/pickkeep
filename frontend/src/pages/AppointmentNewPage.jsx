@@ -67,7 +67,9 @@ export default function AppointmentNewPage() {
     <form className="app appt-page stack" onSubmit={handleSubmit}>
       <BackButton fallback={paths.add} />
       <h1 className="page-title">약속 등록</h1>
-      <p className="muted">날짜·시간·동네를 적으면 같은 동네에 저장해 둔 장소를 바로 추천해 드려요.</p>
+      <p className="muted">
+        날짜·시간·동네를 적으면 같은 동네에 저장해 둔 장소를 바로 추천해 드려요.
+      </p>
 
       <label className="field">
         <span>제목 (선택)</span>
