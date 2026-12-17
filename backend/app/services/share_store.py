@@ -101,3 +101,34 @@ def save_check(share_id: str, action_id: str, nickname: str, done: bool, now: st
     """완료 체크 저장. 같은 사람이 같은 행동을 다시 누르면 같은 줄을 고친다 (unique share_id·action_id·nickname)."""
     row = {"share_id": share_id, "action_id": action_id, "nickname": nickname, "done": done, "updated_at": now}
     get_client().table("share_checks").upsert(row, on_conflict="share_id,action_id,nickname").execute()
+
+
+# ---------- 내가 공유 중인 공지 목록 (홈) ----------
+
+
+def list_my_shares(user_id: str) -> list[dict]:
+    """내 공유 링크 전부 + 공지 제목·행동. 최근에 공유한 것부터."""
+    response = (
+        get_client()
+        .table("shares")
+        .select("id, capture_id, token, created_at, captures(title, actions(id, title, datetime, all_day, status, capacity))")
+        .eq("user_id", user_id)
+        .order("created_at", desc=True)
+        .execute()
+    )
+    return response.data or []
+
+
+def list_done_checks_for_shares(share_ids: list[str]) -> list[dict]:
+    """여러 공유 링크의 완료 체크를 한 번에 (공지마다 따로 묻지 않게). done=true 만."""
+    if not share_ids:
+        return []
+    response = (
+        get_client()
+        .table("share_checks")
+        .select("share_id, action_id")
+        .in_("share_id", share_ids)
+        .eq("done", True)
+        .execute()
+    )
+    return response.data or []
