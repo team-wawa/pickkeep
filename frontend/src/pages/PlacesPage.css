@@ -1,0 +1,41 @@
+/* 저장 장소 (PlacesPage). 공통 모양은 styles/components.css */
+.places-page {
+  gap: 16px;
+}
+
+.places-area {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.card.place-card {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+.place-main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+.place-thumb {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  background: var(--c-subtle);
+}
+.place-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.place-body .card-title {
+  overflow-wrap: anywhere;
+}
