@@ -66,10 +66,16 @@ export default function ShareViewPage() {
     const others = action.checkedBy.filter((n) => n !== name)
     setPage({ ...page, actions: update(done ? [...others, name] : others) }) // 먼저 화면에 반영
     try {
-      await checkSharedAction(token, { actionId: action.id, nickname: name, done })
-    } catch {
+      const checkedBy = await checkSharedAction(token, { actionId: action.id, nickname: name, done })
+      setPage((p) => ({
+        ...p,
+        actions: p.actions.map((a) => (a.id === action.id ? { ...a, checkedBy } : a)),
+      })) // 서버가 돌려준 최신 목록으로 맞춤
+    } catch (e) {
       setPage((p) => ({ ...p, actions: p.actions.map((a) => (a.id === action.id ? action : a)) }))
-      setNotice('저장하지 못했어요. 다시 눌러 주세요')
+      setNotice(
+        e.status === 409 ? '참여 인원이 다 찼어요' : '저장하지 못했어요. 다시 눌러 주세요',
+      )
     }
   }
 
@@ -136,9 +142,7 @@ function SharedActionCard({ action, checked, onCheck }) {
         <span className="muted">{dateText}</span>
       </div>
       <h2 className="share-action-title">{action.title}</h2>
-      {action.requirements.length > 0 && (
-        <span className="muted">{action.requirements.join(' · ')}</span>
-      )}
+      {action.note && <span className="muted">{action.note}</span>}
 
       <div className="share-buttons">
         {action.quickActions.map((qa, i) => (

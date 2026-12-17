@@ -19,7 +19,8 @@ function toSharedAction(row) {
     title: row.title,
     datetime: row.datetime ?? null,
     allDay: Boolean(row.all_day),
-    requirements: Array.isArray(row.requirements) ? row.requirements.filter((r) => typeof r === 'string') : [], // 준비물·조건
+    note: row.note ?? '', // 장소 · 준비물을 한 줄로 (서버가 만들어 보냄)
+    capacity: row.capacity ?? null, // 참여 가능 인원 (없으면 null)
     quickActions: row.quick_actions ?? [],
     checkedBy: row.checked_by ?? [], // 완료 체크한 사람들의 닉네임
   }
@@ -42,7 +43,8 @@ export async function getSharedPage(token) {
   }
 }
 
-// 닉네임으로 행동 1개의 완료 체크 / 해제
+// 닉네임으로 행동 1개의 완료 체크 / 해제. 성공하면 그 행동의 체크한 닉네임 목록을 돌려준다
+// 인원이 다 찼으면 error.status 가 409
 export async function checkSharedAction(token, { actionId, nickname, done }) {
   const res = await fetch(`${API_URL}/share/${encodeURIComponent(token)}/check`, {
     method: 'POST',
@@ -51,6 +53,10 @@ export async function checkSharedAction(token, { actionId, nickname, done }) {
   })
   if (!res.ok) {
     const body = await res.json().catch(() => ({}))
-    throw new Error(body.detail || `서버 오류 (${res.status})`)
+    const error = new Error(typeof body.detail === 'string' ? body.detail : `서버 오류 (${res.status})`)
+    error.status = res.status
+    throw error
   }
+  const body = await res.json()
+  return body.checked_by ?? []
 }
