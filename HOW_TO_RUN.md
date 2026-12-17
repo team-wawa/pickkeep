@@ -142,10 +142,13 @@ backend/
 └── requirements.txt
 
 frontend/
+├── public/
+│   └── sw.js         서비스 워커: 웹 푸시를 받아 알림 띄우기, 누르면 원본 상세 열기
 └── src/
     ├── api/          서버 호출 (나중에 앱으로 옮길 때 그대로 복사)
     │   ├── client.js     공용 호출 함수 apiFetch (로그인 토큰 자동 첨부)
     │   ├── auth.js       익명 로그인
+    │   ├── push.js       알림 구독 (웹 푸시·이메일)
     │   └── supabase.js   Supabase 연결 (로그인에만 사용)
     ├── hooks/        데이터 불러오기·상태 관리
     ├── utils/        날짜 계산 등

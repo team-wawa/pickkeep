@@ -144,6 +144,8 @@ flowchart LR
 
 아이폰은 홈 화면에 추가한 뒤에만 웹 푸시가 되므로 안내 문구를 둡니다.
 
+파일: 홈 안내 `components/PushBanner.jsx`, 켜기·이메일 저장 `hooks/usePushNotifications.js`, 서버 호출 `api/push.js`, 서비스 워커 `public/sw.js` (빌드 없이 `/sw.js`로 나감)
+
 ## 9. 화면을 만들 때 백엔드와 맞출 것
 
 해당 화면을 만들 차례가 되면 Issue로 요청합니다.
