@@ -6,7 +6,7 @@ import { paths } from '../routes'
 const tabs = [
   { to: paths.home, label: '홈', end: true },
   { to: paths.calendar, label: '캘린더' },
-  { to: paths.add, label: '+', ariaLabel: '추가하기' },
+  { to: paths.add, label: '+', ariaLabel: '추가하기', plus: true },
   { to: paths.places, label: '저장 장소' },
   { to: paths.coupons, label: '쿠폰' },
 ]
@@ -16,7 +16,7 @@ export default function TabBar() {
     <nav className="tab-bar">
       {tabs.map((tab) => (
         <NavLink key={tab.to} to={tab.to} end={tab.end} aria-label={tab.ariaLabel}>
-          {tab.label}
+          {tab.plus ? <span className="tab-plus">{tab.label}</span> : tab.label}
         </NavLink>
       ))}
     </nav>

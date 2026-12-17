@@ -1,27 +1,33 @@
-/* 임시 스타일. 디자인은 design 이슈에서 다듬습니다. */
+/* 공통 스타일 시작점. 색·글꼴 값은 styles/tokens.css, 공통 모양은 styles/components.css */
+@import './styles/tokens.css';
+@import './styles/components.css';
+
 * {
   box-sizing: border-box;
 }
 body {
   margin: 0;
-  font-family:
-    system-ui,
-    -apple-system,
-    'Apple SD Gothic Neo',
-    'Malgun Gothic',
-    sans-serif;
-  background: #f6f7f9;
-  color: #222;
+  font-family: var(--font);
+  background: var(--c-bg);
+  color: var(--c-text);
+}
+a {
+  color: inherit;
 }
 .app {
   max-width: 480px;
   margin: 0 auto;
-  padding: 24px 16px 64px;
+  padding: 20px 16px 64px;
 }
 h1 {
-  font-size: 20px;
+  font-size: 22px;
+}
+.error {
+  color: var(--c-danger);
 }
 
+/* ---------- 아래는 #7 업로드 화면·행동 목록(ActionList) 전용 ----------
+   공통 모양(.card 등)은 styles/components.css에 있습니다. */
 .upload {
   display: flex;
   flex-direction: column;
@@ -32,9 +38,9 @@ h1 {
   align-items: center;
   justify-content: center;
   min-height: 160px;
-  border: 2px dashed #bbb;
-  border-radius: 12px;
-  background: #fff;
+  border: 2px dashed var(--c-border-strong);
+  border-radius: var(--r-btn);
+  background: var(--c-surface);
   cursor: pointer;
   overflow: hidden;
 }
@@ -42,27 +48,25 @@ h1 {
   max-width: 100%;
   max-height: 320px;
 }
-button,
+.upload button,
 .qa {
   padding: 10px 14px;
   border: none;
-  border-radius: 8px;
-  background: #3b5bdb;
+  border-radius: var(--r-input);
+  background: var(--c-primary);
   color: #fff;
+  font-family: inherit;
   font-size: 15px;
   cursor: pointer;
   text-decoration: none;
 }
-button:disabled {
-  background: #aaa;
+.upload button:disabled {
+  opacity: 0.4;
   cursor: default;
 }
 
-.error {
-  color: #c92a2a;
-}
 .summary {
-  color: #555;
+  color: var(--c-text-sub);
 }
 .warnings {
   padding: 0;
@@ -78,15 +82,9 @@ button:disabled {
   flex-direction: column;
   gap: 12px;
 }
-.card {
-  background: #fff;
-  border-radius: 12px;
-  padding: 14px;
-  border: 1px solid #e5e5e5;
-}
 .card.uncertain {
-  border-color: #f2c94c;
-  background: #fffbea;
+  border-color: var(--c-warn-border);
+  background: var(--c-warn-bg);
 }
 .card-head {
   display: flex;
@@ -96,13 +94,13 @@ button:disabled {
 .dday {
   font-size: 13px;
   font-weight: 700;
-  color: #3b5bdb;
+  color: var(--c-primary);
 }
 .meta,
 .lead,
 .req {
   font-size: 14px;
-  color: #555;
+  color: var(--c-text-sub);
   margin-top: 6px;
 }
 .qa-row {
@@ -118,8 +116,8 @@ button:disabled {
 .evidence {
   margin: 10px 0 0;
   padding-left: 10px;
-  border-left: 3px solid #ddd;
-  color: #777;
+  border-left: 3px solid var(--c-border);
+  color: var(--c-muted);
   font-size: 13px;
 }
 .warn-tag {

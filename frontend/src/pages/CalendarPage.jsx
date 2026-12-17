@@ -5,8 +5,8 @@ import { addDays, isSameDay, startOfDay } from '../utils/date'
 import './CalendarPage.css'
 
 // 캘린더 탭 = 한 달 보기 (US-21). 모양은 docs/design/screens/02-calendar.png
-// - 헤더: ‹ 2026년 12월 ›, 이번 달·오늘이 아니면 [오늘] 버튼
-// - 월 그리드: 행동이 있는 날짜에 점, 확인이 필요한(신뢰도 low·medium) 행동이 있으면 노란 점
+// - 헤더: ‹ 2026년 12월 ›
+// - 월 그리드: 행동이 있는 날짜에 파란 점 (신뢰도 표시는 결과 확인 화면·원본 상세에서만)
 // - 날짜를 누르면 아래에 그날의 행동 카드 목록. 카드를 누르면 원본 상세
 // 날짜 없는 행동(visit)은 보관함에서 보므로 여기엔 표시하지 않는다
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
@@ -35,37 +35,22 @@ export default function CalendarPage() {
   }, [actions, loading])
 
   const items = byDay.get(dayKey(selected)) || []
-  // 이번 달의 오늘을 보고 있으면 [오늘] 버튼은 필요 없다
-  const showTodayButton = !(isSameMonth(month, today) && isSameDay(selected, today))
-
   function goMonth(delta) {
     const next = new Date(month.getFullYear(), month.getMonth() + delta, 1)
     setMonth(next)
     setSelected(isSameMonth(next, today) ? today : next)
   }
 
-  function goToday() {
-    setMonth(firstOfMonth(today))
-    setSelected(today)
-  }
-
   return (
     <div className="cal-page">
       <header className="cal-head">
-        <button type="button" className="icon-btn" aria-label="이전 달" onClick={() => goMonth(-1)}>
+        <button type="button" className="cal-nav" aria-label="이전 달" onClick={() => goMonth(-1)}>
           ‹
         </button>
-        <div className="cal-title">
-          <h1 className="page-title" aria-live="polite">
-            {month.getFullYear()}년 {month.getMonth() + 1}월
-          </h1>
-          {showTodayButton && (
-            <button type="button" className="chip cal-today" onClick={goToday}>
-              오늘
-            </button>
-          )}
-        </div>
-        <button type="button" className="icon-btn" aria-label="다음 달" onClick={() => goMonth(1)}>
+        <h1 className="page-title cal-title" aria-live="polite">
+          {month.getFullYear()}년 {month.getMonth() + 1}월
+        </h1>
+        <button type="button" className="cal-nav" aria-label="다음 달" onClick={() => goMonth(1)}>
           ›
         </button>
       </header>
@@ -119,9 +104,9 @@ export default function CalendarPage() {
   )
 }
 
-// 날짜 칸 하나. 행동이 있으면 점, 확인 필요한 게 하나라도 있으면 노란 점
+// 날짜 칸 하나. 행동이 있으면 파란 점
+// 점이 없는 날도 자리는 비워 둬서, 점 유무와 상관없이 숫자 높이가 같다
 function DayCell({ date, list, isToday, isSelected, onSelect }) {
-  const uncertain = list.some((a) => a.status !== 'done' && isUncertain(a))
   const className = [
     'cal-day',
     date.getDay() === 0 && 'is-sun',
@@ -140,14 +125,9 @@ function DayCell({ date, list, isToday, isSelected, onSelect }) {
       onClick={onSelect}
     >
       <span>{date.getDate()}</span>
-      {list.length > 0 && <span className={`cal-dot${uncertain ? ' is-warn' : ''}`} />}
+      <span className={`cal-dot${list.length ? '' : ' is-empty'}`} />
     </button>
   )
-}
-
-// 신뢰도 low·medium = 확인 필요 (docs/ai-output-format.md)
-function isUncertain(action) {
-  return action.confidence === 'low' || action.confidence === 'medium'
 }
 
 // 1분마다 현재 시각을 갱신 (지난 일정 회색 표시)

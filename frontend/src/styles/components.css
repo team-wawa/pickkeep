@@ -1,0 +1,276 @@
+/* 여러 화면이 같이 쓰는 모양. 목업(docs/design)과 같은 모양입니다.
+   새 화면은 아래 클래스를 먼저 쓰고, 그 화면에만 필요한 모양은 화면 CSS에 따로 둡니다. */
+
+/* ---------- 글자 ---------- */
+.page-title {
+  margin: 2px 0 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+.section-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+.section-count {
+  margin-left: 6px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--c-muted);
+}
+.muted {
+  font-size: 13px;
+  color: var(--c-muted);
+}
+
+/* ---------- 배치 ---------- */
+/* 양쪽 끝 정렬 한 줄 (예: 배지 ─── 시간) */
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+/* 세로로 쌓기 (간격 8px) */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ---------- 카드 ---------- */
+/* 기본 카드. a 태그에 써도 된다 */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-card);
+  background: var(--c-surface);
+  color: inherit;
+  text-decoration: none;
+}
+/* 원본 상세처럼 내용이 많은 카드 */
+.card-lg {
+  gap: 8px;
+  padding: 14px;
+}
+.card-title {
+  font-weight: 500;
+}
+/* 카드 아래쪽 구분선 + 버튼 줄 */
+.card-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 8px;
+  border-top: 1px solid var(--c-divider);
+  font-size: 13px;
+}
+
+/* 상태별 카드 (docs/frontend-architecture.md 7장) */
+.card.is-warn {
+  /* 확인이 필요해요: confidence low·medium, 사용자가 아직 확인 안 함 */
+  border-color: var(--c-warn-border);
+  background: var(--c-warn-bg);
+}
+.card.is-done {
+  /* 완료 */
+  border-color: var(--c-done-border);
+  background: var(--c-done-bg);
+}
+.card.is-done .badge {
+  background: var(--c-done-badge-bg);
+  color: var(--c-done-badge-text);
+}
+.card.is-past {
+  /* 지난 일정 */
+  border-color: var(--c-border);
+  background: var(--c-past-bg);
+  color: var(--c-text-sub);
+}
+.card.is-past .badge {
+  background: var(--c-past-badge-bg);
+  color: var(--c-text-sub);
+}
+
+/* 내용이 없을 때 */
+.empty {
+  padding: 22px 14px;
+  border: 1px dashed var(--c-border-strong);
+  border-radius: var(--r-card);
+  background: var(--c-surface);
+  text-align: center;
+  font-size: 13px;
+  color: var(--c-muted);
+}
+
+/* ---------- 배지·태그 ---------- */
+/* 행동 종류 (제출, 입금, 약속 …) */
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--c-primary-soft);
+  color: var(--c-primary-text);
+  font-size: 12px;
+  font-weight: 500;
+}
+/* 곧 만료 (D-7 이내) */
+.badge.is-danger {
+  background: var(--c-danger-bg);
+  color: var(--c-danger);
+}
+/* 준비물 칸: "준비: 신분증" */
+.req-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--c-subtle);
+  color: var(--c-text-sub);
+  font-size: 12px;
+}
+/* 근거 문장 (원본에서 찾은 문장) */
+.evidence-box {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--c-subtle);
+  color: var(--c-text-sub);
+  font-size: 13px;
+}
+/* 완료한 사람 이름 */
+.name-pill {
+  display: inline-block;
+  margin: 0 4px 4px 0;
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  background: var(--c-ok-bg);
+  color: var(--c-ok);
+  font-size: 13px;
+}
+.name-pill.is-none {
+  /* 아직 안 한 사람 */
+  background: #f2f4f7;
+  color: var(--c-muted);
+}
+
+/* ---------- 버튼 ---------- */
+/* 큰 버튼 (화면 아래 저장, 공유하기 …) */
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--r-btn);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn-primary {
+  background: var(--c-primary);
+  color: #fff;
+}
+.btn-primary:hover {
+  background: var(--c-primary-hover);
+  color: #fff;
+}
+.btn-ghost {
+  border: 1px solid var(--c-border-strong);
+  background: var(--c-surface);
+  color: var(--c-text);
+}
+.btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* 작은 버튼 (카드 안 실행 버튼: 링크 열기, 계좌번호 복사 …) */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--r-input);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* 네모 아이콘 버튼 (‹ › 이동) */
+.icon-btn {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--r-input);
+  background: var(--c-surface);
+  color: var(--c-text-sub);
+  font-family: inherit;
+  font-size: 18px;
+  cursor: pointer;
+}
+.icon-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* ---------- 입력 ---------- */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.field > label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--c-text-sub);
+}
+.input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--r-input);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-family: inherit;
+  font-size: 15px;
+}
+
+/* ---------- 접었다 펴는 칸 (<details class="fold">) ---------- */
+.fold > summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 44px;
+  list-style: none;
+  cursor: pointer;
+}
+.fold > summary::-webkit-details-marker {
+  display: none;
+}
+/* 펼침 화살표 */
+.chev {
+  width: 8px;
+  height: 8px;
+  margin: 0 8px 4px 0;
+  border-right: 2px solid var(--c-text-sub);
+  border-bottom: 2px solid var(--c-text-sub);
+  transform: rotate(45deg);
+  transition: transform 0.2s;
+}
+.fold[open] .chev {
+  margin-bottom: -4px;
+  transform: rotate(225deg);
+}

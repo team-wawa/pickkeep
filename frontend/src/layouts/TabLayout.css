@@ -1,4 +1,4 @@
-/* 하단 탭 바가 화면 아래에 붙도록 하는 최소한의 배치만 둔다. 색·모양은 design 이슈에서 다듬는다. */
+/* 하단 탭 바: 목업(docs/design/screens/01-home.png)과 같은 모양 */
 .tab-layout .app {
   padding-bottom: 96px;
 }
@@ -9,28 +9,40 @@
   right: 0;
   bottom: 0;
   display: flex;
-  justify-content: space-around;
   max-width: 480px;
   margin: 0 auto;
-  padding: 8px 0 16px;
-  background: #fff;
-  border-top: 1px solid #e5e5e5;
+  padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  background: var(--c-surface);
+  border-top: 1px solid var(--c-border);
 }
 
 .tab-bar a {
-  min-width: 56px;
-  min-height: 44px;
+  flex: 1;
+  min-height: 52px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #555;
+  color: var(--c-muted);
   text-decoration: none;
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .tab-bar a.active {
-  color: #3b5bdb;
+  color: var(--c-primary);
   font-weight: 700;
+}
+
+/* 가운데 + 버튼 (파란 동그라미) */
+.tab-plus {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--c-primary);
+  color: #fff;
+  font-size: 26px;
+  font-weight: 400;
+  line-height: 44px;
+  text-align: center;
 }
 
 /* 화면 준비 중 뼈대 (PagePlaceholder) */
@@ -41,7 +53,12 @@
   margin-top: 16px;
 }
 .back-button {
-  background: none;
-  color: #3b5bdb;
+  min-height: 44px;
   padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--c-primary);
+  font-family: inherit;
+  font-size: 15px;
+  cursor: pointer;
 }

@@ -1,0 +1,54 @@
+/* 색·글꼴·모서리 값 모음. 목업(docs/design)과 같은 값입니다.
+   화면 CSS에서는 색 코드를 직접 쓰지 말고 이 변수를 씁니다. 예: color: var(--c-muted) */
+:root {
+  /* 글꼴 */
+  --font:
+    'Noto Sans KR', system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+
+  /* 글자 */
+  --c-text: #1b1d22; /* 기본 글자 */
+  --c-text-sub: #4a505c; /* 라벨, 근거 문장 */
+  --c-muted: #5b6270; /* 시간, 설명 같은 흐린 글자 */
+
+  /* 바탕·테두리 */
+  --c-bg: #f6f7f9; /* 화면 바탕 */
+  --c-surface: #fff; /* 카드 바탕 */
+  --c-border: #e4e7ec; /* 카드 테두리 */
+  --c-border-strong: #d0d5dd; /* 입력 칸, 흰 버튼 테두리 */
+  --c-divider: #eef0f3; /* 카드 안 구분선 */
+  --c-subtle: #f1f2f4; /* 근거 문장 칸, 준비물 칸 */
+
+  /* 기본 파란색 */
+  --c-primary: #2f5bea; /* 주요 버튼, 선택된 탭 */
+  --c-primary-hover: #2549c4;
+  --c-primary-soft: #eef2ff; /* 배지 바탕 */
+  --c-primary-text: #2f4bbf; /* 배지 글자, 강조 글자 */
+
+  /* 확인 필요 (노란 카드) */
+  --c-warn-bg: #fff8e1;
+  --c-warn-border: #e9b949;
+
+  /* 완료 (파란 카드) */
+  --c-done-bg: #edf2fe;
+  --c-done-border: #c3d3fa;
+  --c-done-badge-bg: #d9e4fd;
+  --c-done-badge-text: #2346b8;
+
+  /* 지난 일정 (회색 카드) */
+  --c-past-bg: #eef0f3;
+  --c-past-badge-bg: #e0e3e8;
+
+  /* 빨강: 곧 만료, 오류 */
+  --c-danger-bg: #fdecec;
+  --c-danger: #a8261d;
+
+  /* 초록: 완료한 사람 이름 */
+  --c-ok-bg: #e6f4ea;
+  --c-ok: #1e6b34;
+
+  /* 모서리 */
+  --r-card: 14px;
+  --r-btn: 12px;
+  --r-input: 10px;
+  --r-pill: 999px;
+}

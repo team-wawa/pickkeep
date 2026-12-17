@@ -54,6 +54,91 @@ create index actions_notify_idx on actions (notify_at)
 -- 내가 올린 캡처 목록
 create index captures_user_idx on captures (user_id, created_at);
 
+-- 공유 링크: 공지(캡처) 1개당 링크 1개
+create table shares (
+  id uuid primary key default gen_random_uuid(),
+  capture_id uuid not null unique references captures(id) on delete cascade, -- 다시 만들면 같은 줄을 고침
+  user_id uuid,                          -- 공유한 사람 ("공유 중인 공지" 목록 조회용)
+  token text not null unique,            -- 링크에 들어가는 랜덤 값 (백엔드에서 secrets.token_urlsafe로 만듦)
+  include_fields jsonb not null default '{}', -- 공유할 항목. 예: {"account": true} 면 계좌번호 포함
+  expires_at timestamptz,                -- 이 시각이 지나면 링크 만료 (null이면 만료 없음)
+  created_at timestamptz not null default now()
+);
+
+create index shares_user_idx on shares (user_id, created_at);
+
+-- 공유받은 사람의 완료 체크: 닉네임 + 행동마다 1줄
+create table share_checks (
+  id uuid primary key default gen_random_uuid(),
+  share_id uuid not null references shares(id) on delete cascade,
+  action_id uuid not null references actions(id) on delete cascade,
+  nickname text not null,
+  done boolean not null default true,    -- 체크를 풀면 false
+  updated_at timestamptz not null default now(),
+  unique (share_id, action_id, nickname) -- 같은 사람이 다시 누르면 같은 줄을 고침
+);
+
+-- 웹 푸시 구독: 기기(브라우저)마다 1줄. 푸시를 못 받으면 email만 있는 줄도 가능
+create table push_subscriptions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null,
+  endpoint text unique,                  -- 브라우저가 준 푸시 주소
+  keys jsonb,                            -- {"p256dh": "...", "auth": "..."}
+  email text,                            -- 이메일 알림용 (선택)
+  created_at timestamptz not null default now(),
+  check (endpoint is not null or email is not null)
+);
+
+create index push_subscriptions_user_idx on push_subscriptions (user_id);
+
+-- 알림 시각 계산: datetime − lead_time_minutes
+-- 종일 일정은 그날 09:00(한국 시간)을 기준으로 뺀다. 날짜가 없으면(visit 등) 알림 없음
+create or replace function compute_notify_at(
+  p_datetime timestamptz,
+  p_all_day boolean,
+  p_lead_time_minutes integer
+) returns timestamptz
+language sql stable
+as $$
+  select case
+    when p_datetime is null then null
+    when p_all_day then
+      (((p_datetime at time zone 'Asia/Seoul')::date + time '09:00') at time zone 'Asia/Seoul')
+        - make_interval(mins => coalesce(p_lead_time_minutes, 0))
+    else
+      p_datetime - make_interval(mins => coalesce(p_lead_time_minutes, 0))
+  end
+$$;
+
+-- 행동을 저장·수정할 때 자동으로
+-- - user_id가 비어 있으면 캡처 주인을 채운다
+-- - notify_at을 다시 계산하고, 알림 시각이 바뀌었으면 notified_at을 비워서 새로 보내게 한다
+create or replace function actions_before_write()
+returns trigger
+language plpgsql
+as $$
+begin
+  if new.user_id is null then
+    select c.user_id into new.user_id from captures c where c.id = new.capture_id;
+  end if;
+
+  new.notify_at := compute_notify_at(new.datetime, new.all_day, new.lead_time_minutes);
+
+  if tg_op = 'UPDATE' and new.notify_at is distinct from old.notify_at then
+    new.notified_at := null;
+  end if;
+
+  return new;
+end
+$$;
+
+create trigger actions_before_write
+  before insert or update on actions
+  for each row execute function actions_before_write();
+
 -- 보안: 백엔드 비밀 키 말고는 읽고 쓰지 못하게 잠그기
 alter table captures enable row level security;
 alter table actions enable row level security;
+alter table shares enable row level security;
+alter table share_checks enable row level security;
+alter table push_subscriptions enable row level security;

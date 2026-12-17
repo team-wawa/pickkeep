@@ -36,7 +36,8 @@ frontend/
     ├── hooks/             상태 관리 (분석 요청, 뒤로 가기 …)
     ├── api/               서버 호출. 화면 코드에서 fetch를 직접 쓰지 않는다
     ├── utils/             날짜 계산 등 화면과 상관없는 계산
-    └── index.css          공통 스타일
+    ├── styles/            공통 스타일 (색 변수, 카드·버튼 모양). 11장
+    └── index.css          스타일 시작점 (styles/를 불러옴)
 ```
 
 - #7에서 만든 `api/`, `hooks/`, `utils/`, `components/`는 그대로 쓰고, `pages/`, `layouts/`, `routes.js`를 더했습니다.
@@ -171,3 +172,21 @@ PRD 14장 일정 기준 화면 순서:
 | 1주차 (~12/6) | US-01, 02, 04, 05, 06 | + 탭, 원본 상세, 행동 수정 |
 | 2주차 (12/7~12/13) | US-08, 09, 12, 13, 15, 16, 17 | 알림 안내, 실행 버튼, 계좌번호 대조, 공유 설정·열람, 체크 현황 |
 | 3주차 (12/14~12/20) | US-10, 19 + P1 | 약속 등록, 저장 장소, 홈, 캘린더, 쿠폰 보관함 |
+
+## 11. 공통 스타일
+
+모양은 목업(`docs/design/`)과 같게 맞춥니다. 새 화면은 아래 클래스를 먼저 쓰고, 그 화면에만 필요한 모양만 화면 CSS에 따로 둡니다. 색 코드는 직접 쓰지 말고 `styles/tokens.css`의 변수(예: `var(--c-muted)`)를 씁니다.
+
+| 클래스 | 쓰는 곳 |
+|---|---|
+| `page-title`, `section-title`, `section-count`, `muted` | 화면 제목, 칸 제목, 제목 옆 개수, 흐린 글자 |
+| `row`, `stack` | 양쪽 끝 정렬 한 줄, 세로로 쌓기 |
+| `card` (+ `card-lg`, `card-title`, `card-foot`) | 카드. 원본 상세처럼 내용이 많으면 `card-lg` |
+| `card is-warn` / `is-done` / `is-past` | 확인 필요(노랑) / 완료(파랑) / 지난 일정(회색). 7장 규칙 |
+| `empty` | 내용이 없을 때 점선 칸 |
+| `badge` (+ `is-danger`) | 행동 종류. 곧 만료되면 빨강 |
+| `req-tag`, `evidence-box`, `name-pill` (+ `is-none`) | 준비물, 근거 문장, 완료한 사람 이름(안 한 사람은 회색) |
+| `btn btn-primary` / `btn btn-ghost` | 큰 버튼 (파랑 / 흰색) |
+| `chip`, `icon-btn` | 카드 안 실행 버튼, ‹ › 같은 작은 버튼 |
+| `field`, `input` | 입력 칸과 라벨 |
+| `details.fold` + `chev` | 접었다 펴는 칸과 화살표 |
