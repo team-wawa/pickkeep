@@ -56,3 +56,48 @@ def list_done_checks(share_id: str) -> list[dict]:
         .execute()
     )
     return response.data or []
+
+
+# ---------- 공유받은 사람 쪽 (로그인 없이 링크 토큰으로) ----------
+
+# 공유 페이지에 보낼 행동 칸. 근거 문장(evidence)·AI 원본 같은 칸은 처음부터 가져오지 않는다
+SHARED_ACTION_COLUMNS = "id, action_type, title, datetime, all_day, location, requirements, quick_actions, capacity"
+
+
+def get_share_by_token(token: str) -> dict | None:
+    """링크 토큰으로 공유 링크 찾기. 없으면 None."""
+    response = get_client().table("shares").select("*").eq("token", token).limit(1).execute()
+    return _first(response)
+
+
+def get_shared_capture(capture_id: str) -> dict | None:
+    """공유 페이지에 보여 줄 공지 제목·요약과 행동. 원본 이미지·주최자는 가져오지 않는다."""
+    response = (
+        get_client()
+        .table("captures")
+        .select(f"title, summary, actions({SHARED_ACTION_COLUMNS})")
+        .eq("id", capture_id)
+        .limit(1)
+        .execute()
+    )
+    return _first(response)
+
+
+def get_action_in_capture(capture_id: str, action_id: str) -> dict | None:
+    """이 공지에 들어 있는 행동인지 확인 (다른 공지의 행동은 체크 못 하게). 참여 가능 인원도 같이."""
+    response = (
+        get_client()
+        .table("actions")
+        .select("id, capacity")
+        .eq("id", action_id)
+        .eq("capture_id", capture_id)
+        .limit(1)
+        .execute()
+    )
+    return _first(response)
+
+
+def save_check(share_id: str, action_id: str, nickname: str, done: bool, now: str) -> None:
+    """완료 체크 저장. 같은 사람이 같은 행동을 다시 누르면 같은 줄을 고친다 (unique share_id·action_id·nickname)."""
+    row = {"share_id": share_id, "action_id": action_id, "nickname": nickname, "done": done, "updated_at": now}
+    get_client().table("share_checks").upsert(row, on_conflict="share_id,action_id,nickname").execute()

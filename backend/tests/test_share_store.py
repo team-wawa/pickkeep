@@ -76,5 +76,48 @@ class ShareStoreTest(unittest.TestCase):
         self.assertIn(("eq", "done", True), calls)
 
 
+class SharedPageStoreTest(ShareStoreTest):
+    """공유받은 사람 쪽 함수 (로그인 없이 링크 토큰으로)"""
+
+    def test_링크_토큰으로_공유_링크를_찾는다(self):
+        row = {"id": "s1", "token": "tok"}
+        result, tables, calls = self.run_store(share_store.get_share_by_token, "tok", rows=[row])
+        self.assertEqual(result, row)
+        self.assertEqual(tables, ["shares"])
+        self.assertIn(("eq", "token", "tok"), calls)
+
+    def test_공유_페이지는_숨길_칸을_처음부터_가져오지_않는다(self):
+        _, tables, calls = self.run_store(share_store.get_shared_capture, "c1")
+        self.assertEqual(tables, ["captures"])
+        select = next(c[1] for c in calls if c[0] == "select")
+        for hidden in ["image_path", "organizer", "evidence", "ai_raw", "user_id", "*"]:
+            with self.subTest(hidden=hidden):
+                self.assertNotIn(hidden, select)
+        self.assertIn(("eq", "id", "c1"), calls)
+
+    def test_다른_공지의_행동은_못_찾는다(self):
+        _, tables, calls = self.run_store(share_store.get_action_in_capture, "c1", "a1")
+        self.assertEqual(tables, ["actions"])
+        self.assertIn(("eq", "capture_id", "c1"), calls)
+        self.assertIn(("eq", "id", "a1"), calls)
+
+    def test_완료_체크는_같은_사람이면_같은_줄을_고친다(self):
+        _, tables, calls = self.run_store(share_store.save_check, "s1", "a1", "지민", False, "2026-12-17T05:00:00+00:00")
+        self.assertEqual(tables, ["share_checks"])
+        self.assertIn(
+            (
+                "upsert",
+                {
+                    "share_id": "s1",
+                    "action_id": "a1",
+                    "nickname": "지민",
+                    "done": False,
+                    "updated_at": "2026-12-17T05:00:00+00:00",
+                },
+            ),
+            calls,
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
