@@ -121,12 +121,12 @@
   background: #fff;
 }
 
-/* 달력 아래 색 범례 한 줄. 360px에서 넘치면 줄바꿈 */
+/* 달력 아래 색 범례 한 줄. 더 좁은 화면에서 넘치면 줄바꿈 */
 .cal-legend {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 4px 12px;
+  gap: 4px 8px;
   margin: 10px 0 0;
   padding: 0;
   list-style: none;
