@@ -6,6 +6,7 @@
 from datetime import datetime as DateTime
 from datetime import timedelta, timezone
 from typing import Literal, Optional
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -81,3 +82,34 @@ class CaptureUpdate(BaseModel):
 
     def changes(self) -> dict:
         return self.model_dump(exclude_unset=True, mode="json")
+
+
+class ShareCreate(BaseModel):
+    """POST /captures/{id}/share: 계좌번호도 같이 보여 줄지. 예) {"include_account": true}"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    include_account: bool = False
+
+    def include_fields(self) -> dict:
+        """shares.include_fields 에 넣을 값. 나중에 공유 항목이 늘면 여기에 칸을 더한다."""
+        return {"account": self.include_account}
+
+
+class ShareCheck(BaseModel):
+    """POST /share/{token}/check: 공유받은 사람의 완료 체크. 예) {"action_id": "...", "nickname": "지민", "done": true}"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    action_id: UUID
+    nickname: str = Field(min_length=1, max_length=20)
+    done: bool = True  # 체크를 풀면 false
+
+    @field_validator("nickname")
+    @classmethod
+    def _strip_nickname(cls, value: str) -> str:
+        """앞뒤 공백은 빼고, 공백만 있으면 422."""
+        value = value.strip()
+        if not value:
+            raise ValueError("닉네임을 입력해 주세요.")
+        return value
