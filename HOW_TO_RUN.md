@@ -28,7 +28,7 @@ uvicorn app.main:app --reload
 ```
 
 - http://localhost:8000/health → `{"status":"ok"}` 가 보이면 성공
-- http://localhost:8000/docs → API 문서. 여기서 이미지를 올려 `/analyze` 를 바로 테스트할 수 있습니다.
+- http://localhost:8000/docs → API 문서. 여기서 이미지(`file`)를 올리거나 글(`text`)을 넣어 `/analyze` 를 바로 테스트할 수 있습니다. 둘 중 하나만 보냅니다.
   - 단, `.env`에 Supabase 키가 있으면 로그인 토큰이 필요해서 `/docs`에서는 401이 납니다. 이때는 프론트 화면에서 테스트하세요.
 
 ### 테스트
