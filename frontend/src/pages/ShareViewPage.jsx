@@ -66,16 +66,18 @@ export default function ShareViewPage() {
     const others = action.checkedBy.filter((n) => n !== name)
     setPage({ ...page, actions: update(done ? [...others, name] : others) }) // 먼저 화면에 반영
     try {
-      const checkedBy = await checkSharedAction(token, { actionId: action.id, nickname: name, done })
+      const checkedBy = await checkSharedAction(token, {
+        actionId: action.id,
+        nickname: name,
+        done,
+      })
       setPage((p) => ({
         ...p,
         actions: p.actions.map((a) => (a.id === action.id ? { ...a, checkedBy } : a)),
       })) // 서버가 돌려준 최신 목록으로 맞춤
     } catch (e) {
       setPage((p) => ({ ...p, actions: p.actions.map((a) => (a.id === action.id ? action : a)) }))
-      setNotice(
-        e.status === 409 ? '참여 인원이 다 찼어요' : '저장하지 못했어요. 다시 눌러 주세요',
-      )
+      setNotice(e.status === 409 ? '참여 인원이 다 찼어요' : '저장하지 못했어요. 다시 눌러 주세요')
     }
   }
 

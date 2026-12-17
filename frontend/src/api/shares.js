@@ -53,7 +53,9 @@ export async function checkSharedAction(token, { actionId, nickname, done }) {
   })
   if (!res.ok) {
     const body = await res.json().catch(() => ({}))
-    const error = new Error(typeof body.detail === 'string' ? body.detail : `서버 오류 (${res.status})`)
+    const error = new Error(
+      typeof body.detail === 'string' ? body.detail : `서버 오류 (${res.status})`,
+    )
     error.status = res.status
     throw error
   }
