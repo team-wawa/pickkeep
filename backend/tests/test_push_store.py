@@ -50,6 +50,13 @@ class PushStoreTest(unittest.TestCase):
         self.assertIn(("is_", "notified_at", "null"), calls)
         self.assertIn(("eq", "status", "todo"), calls)
 
+    def test_하루보다_오래_지난_알림은_안_가져옴(self):
+        # #76 마이그레이션이 예전 행동에도 notify_at 을 채워서, 지난 일정 알림이 한꺼번에 나가지 않게
+        now = datetime(2026, 12, 18, 9, 0, tzinfo=KST)
+        _, _, calls = self.run_store(push_store.claim_due_actions, now, results=[[]])
+        a_day_ago = datetime(2026, 12, 17, 9, 0, tzinfo=KST).isoformat()
+        self.assertIn(("gte", "notify_at", a_day_ago), calls)
+
     def test_구독은_endpoint_기준으로_덮어씀(self):
         keys = {"p256dh": "k", "auth": "a"}
         _, tables, calls = self.run_store(
