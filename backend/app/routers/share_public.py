@@ -1,8 +1,11 @@
 """공유받은 사람이 쓰는 API. 로그인 없이 링크 토큰만으로 접근한다 (PRD 12장 "링크 토큰")."""
 
+from datetime import datetime, timezone
+
 from fastapi import APIRouter, HTTPException
 
 from app import config
+from app.request_schemas import ShareCheck
 from app.routers.common import db_call
 from app.services import share_store
 from app.services.share_response import is_expired, to_shared_page
@@ -36,3 +39,33 @@ def get_shared_page(token: str):
         raise HTTPException(404, "공유 링크를 찾을 수 없어요.")
     checks = db_call("완료 체크 조회", share_store.list_done_checks, share["id"])
     return to_shared_page(capture, share, checks)
+
+
+@router.post("/share/{token}/check")
+def check_action(token: str, body: ShareCheck):
+    """닉네임으로 행동 1개 완료 체크 / 해제. 예) {"action_id": "...", "nickname": "지민", "done": true}
+
+    응답 {action_id, nickname, done, checked_by}: checked_by 는 이 행동을 완료한 사람 (먼저 체크한 순서).
+    참여 가능 인원(capacity)이 다 찼으면 새로 체크할 수 없다 (409). 이미 체크한 사람이 다시 누르거나 푸는 건 된다.
+    """
+    share = _open_share(token)
+    action_id = str(body.action_id)
+    action = db_call("행동 확인", share_store.get_action_in_capture, share["capture_id"], action_id)
+    if action is None:
+        raise HTTPException(404, "이 공지에 없는 할 일이에요.")
+
+    checks = db_call("완료 체크 조회", share_store.list_done_checks, share["id"])
+    names = [c["nickname"] for c in checks if c["action_id"] == action_id]
+    already = body.nickname in names
+    capacity = action.get("capacity")
+    if body.done and not already and capacity and len(names) >= capacity:
+        raise HTTPException(409, f"참여 인원({capacity}명)이 다 찼어요.")
+
+    now = datetime.now(timezone.utc).isoformat()
+    db_call("완료 체크 저장", share_store.save_check, share["id"], action_id, body.nickname, body.done, now)
+
+    if body.done and not already:
+        names.append(body.nickname)
+    elif not body.done:
+        names = [n for n in names if n != body.nickname]
+    return {"action_id": action_id, "nickname": body.nickname, "done": body.done, "checked_by": names}
