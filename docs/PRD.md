@@ -538,8 +538,8 @@ users (Supabase 익명 로그인)
   - `PATCH /actions/{id}`, `POST /captures/{id}/actions`: 요청은 `actions` 칸 이름 그대로, 바꿀 칸만 (`status`, `edited_by_user`, `capacity` 등). 응답은 행동 1건
   - `GET /captures/{id}`: `captures` 칸 + `actions` 배열 + `image_url` (Storage 경로를 화면에서 열 수 있는 주소로 바꾼 값)
   - `PATCH /captures/{id}`: 요청 `{ title }` 또는 `{ summary }`, 응답은 원본
-  - `POST /captures/{id}/share`: 요청 `{ include_account }` (계좌번호 공유 여부), 응답 `{ url }`
-  - `GET /captures/{id}/share`: 응답 `{ url, checks: [{ action_id, nickname }] }`
+  - `POST /captures/{id}/share`: 요청 `{ include_account }` (계좌번호 공유 여부), 응답 `{ url, include_account }` (구현 완료, #83. 12.2 참고)
+  - `GET /captures/{id}/share`: 응답 `{ url, include_account, checks: [{ action_id, nickname }] }` (구현 완료, #83)
   - `GET /shares`: 공지마다 `capture_id`, 제목, 다음 기한 행동(제목·시각), 행동별 완료 인원
 
 | API                                        | 인증         | 설명                                                                                          | 대상 테이블                                     | 담당                                                 |
@@ -613,50 +613,118 @@ Authorization: Bearer <익명 로그인 토큰>
 | 401  | 로그인 토큰이 없거나 틀림                                          |
 | 500  | DB 조회 실패                                                       |
 
-### 12.3 `GET /share/{token}`, `POST /share/{token}/check` 공유 열람 (프론트 기대 모양, #53)
+### 12.2 `POST·GET /captures/{id}/share` 공유 링크·현황판 (구현 완료, #83)
 
-로그인 없이 링크 토큰만으로 부른다 (`Authorization` 헤더 없음). 프론트에서는 `src/api/shares.js`의 `getSharedPage()`, `checkSharedAction()`이 부르고, 응답은 `toSharedAction()`이 화면용으로 바꾼다.
+프론트에서는 `src/api/shareStatus.js`의 `createShare()`·`toShareStatus()`가 이 응답을 쓴다.
 
-**`GET /share/{token}` 응답 (200)**
+**공유 링크 만들기**
+
+```
+POST /captures/{id}/share
+Authorization: Bearer <익명 로그인 토큰>
+
+{ "include_account": true }
+```
+
+```json
+{ "url": "https://<프론트 주소>/s/<토큰>", "include_account": true }
+```
+
+- 링크는 프론트 공유 열람 화면(`/s/:token`). 앞부분은 백엔드 `.env`의 `FRONTEND_ORIGINS` 첫 번째 값
+- 공지 1개당 링크 1개. 이미 공유한 공지를 다시 공유하면 **토큰은 그대로**, 계좌번호 포함 여부만 바뀐다 (단톡방에 보낸 링크가 끊기지 않게)
+- `include_account`를 안 보내면 `false` (계좌번호는 기본으로 공유하지 않음)
+
+**현황판**
+
+```
+GET /captures/{id}/share
+```
 
 ```json
 {
-  "title": "겨울 캠프 참가자 모집",
-  "summary": "12월 24일 출발, 참가비 입금 필요",
+  "url": "https://<프론트 주소>/s/<토큰>",
+  "include_account": false,
+  "checks": [
+    { "action_id": "uuid", "nickname": "지민" },
+    { "action_id": "uuid", "nickname": "하늘" }
+  ]
+}
+```
+
+- `checks`는 지금 완료 상태인 체크만 (체크를 푼 사람은 빠짐), 먼저 체크한 순서
+
+**오류**
+
+| 코드 | 언제                                                                       |
+| ---- | -------------------------------------------------------------------------- |
+| 401  | 로그인 토큰이 없거나 틀림                                                  |
+| 404  | 내 원본이 아님(없거나 남의 것), 현황판은 아직 공유하지 않은 공지일 때도    |
+| 422  | 원본 id가 uuid가 아님, 요청에 모르는 칸이 있음                             |
+| 500  | DB 조회·저장 실패                                                          |
+| 503  | 서버에 Supabase 설정이 없음                                                |
+
+### 12.3 `GET /share/{token}`, `POST /share/{token}/check` 공유 열람·완료 체크 (구현 완료, #85)
+
+공유받은 사람이 쓴다. **로그인 없이** 링크 토큰만으로 부른다. 프론트에서는 `src/api/shares.js`의 `getSharedPage()`·`checkSharedAction()`이 쓴다.
+
+**공유 페이지**
+
+```
+GET /share/{token}
+```
+
+```json
+{
+  "title": "겨울 캠프 공지",
+  "summary": "참가 신청과 입금 안내",
   "actions": [
     {
       "id": "uuid",
       "action_type": "payment",
       "title": "참가비 입금하기",
       "datetime": "2026-12-12T23:59:00+09:00",
-      "all_day": false,
-      "requirements": ["참가비 3만원", "입금자명은 본인 이름"],
-      "quick_actions": [{ "type": "copy", "label": "계좌 복사", "value": "국민 000-00-0000" }],
-      "checked_by": ["민수", "지아"]
+      "all_day": true,
+      "note": "정문 앞 · 준비물: 신분증",
+      "quick_actions": [{ "type": "link", "label": "신청서 열기", "value": "https://..." }],
+      "capacity": 30,
+      "checked_by": ["지민", "하늘"]
     }
   ]
 }
 ```
 
-- `requirements`: `actions.requirements`(준비물·조건) 문자열 배열. 화면에서 `·`로 이어 한 줄로 보여준다 (없으면 안 보임)
-- `quick_actions[].type`: `copy`(복사) · `link`(열기) · `call`(전화). `link`는 `http://`, `https://`로 시작하는 값만 화면에 버튼으로 보인다
-- `checked_by`: 완료 체크한 사람들의 닉네임
-- 원본 이미지, `evidence`, `organizer`, 숨김 처리된 항목은 보내지 않는다
+- **보내지 않는 것:** 원본 이미지, 근거 문장, 주최자, AI 원본, 사용자 id (DB에서 처음부터 가져오지 않음)
+- 계좌번호 복사 버튼은 공유할 때 계좌번호 공유를 고른 경우에만
+- 링크 버튼은 `http://`·`https://` 주소만
+- `note`: 장소 · 준비물을 한 줄로 (없으면 빈 문자열)
+- `checked_by`: 이 행동을 완료한 닉네임, 먼저 체크한 순서. 행동은 날짜순, 날짜 없는 행동은 뒤로
 
-**`POST /share/{token}/check` 요청·응답**
+**완료 체크 / 해제**
 
-```json
-{ "action_id": "uuid", "nickname": "민수", "done": true }
+```
+POST /share/{token}/check
+
+{ "action_id": "uuid", "nickname": "지민", "done": true }
 ```
 
-- `done`이 `true`면 체크, `false`면 해제. 응답 본문은 쓰지 않는다 (200이면 성공)
-- 같은 닉네임이 같은 행동을 다시 보내면 `share_checks`의 한 줄을 갱신한다
+```json
+{ "action_id": "uuid", "nickname": "지민", "done": true, "checked_by": ["지민"] }
+```
+
+- `done`을 안 보내면 `true`. 체크를 풀 때는 `false`
+- 닉네임은 1~20자, 앞뒤 공백은 뺀다. 같은 사람이 다시 눌러도 한 줄만 (`share_checks` unique)
+- 참여 가능 인원(`capacity`)이 다 차면 새로 체크할 수 없다. 이미 체크한 사람이 다시 누르거나 푸는 건 된다
 
 **오류**
 
-- 404: 없는 링크. 화면에 "없어졌거나 기간이 지난 링크예요"
-- 410: 만료된 링크(`expires_at` 지남). 화면 문구는 404와 같다
-- 500: DB 조회·저장 실패. 화면에 "공지를 불러오지 못했어요" / "저장하지 못했어요"
+| 코드 | 언제                                                                     |
+| ---- | ------------------------------------------------------------------------ |
+| 404  | 없는 링크, 이 공지에 없는 행동                                           |
+| 409  | 참여 가능 인원이 다 참                                                   |
+| 410  | 만료된 링크 (`shares.expires_at`이 지남)                                 |
+| 422  | 닉네임이 비었거나 20자 초과, `action_id`가 uuid가 아님, 모르는 칸이 있음 |
+| 500  | DB 조회·저장 실패                                                        |
+| 503  | 서버에 Supabase 설정이 없음                                              |
 
 ## 13. AI 설계
 
