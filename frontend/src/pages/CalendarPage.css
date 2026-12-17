@@ -1,0 +1,101 @@
+/* 캘린더 탭 전용 모양. 공통 모양은 styles/components.css */
+.cal-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cal-title {
+  margin: 0;
+  font-size: 26px;
+  text-align: center;
+}
+/* 달 넘기는 화살표: 목업처럼 테두리 없이 화살표만 */
+.cal-nav {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--c-text-sub);
+  font-family: inherit;
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.cal-grid-card {
+  padding: 12px 8px;
+}
+
+/* 7칸 그리드: 요일 줄과 날짜 줄이 같이 쓴다. min-width: 0 으로 360px에서도 칸이 넘치지 않게 */
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  row-gap: 4px;
+}
+.cal-weekdays {
+  margin-bottom: 4px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--c-muted);
+}
+.cal-weekdays .is-sun {
+  color: var(--c-danger);
+}
+
+.cal-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: 46px;
+  margin: 0 auto;
+  width: 100%;
+  max-width: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-input);
+  background: none;
+  color: var(--c-text);
+  font-family: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.cal-day.is-sun {
+  color: var(--c-danger);
+}
+.cal-day.is-today {
+  color: var(--c-primary-text);
+  font-weight: 700;
+}
+.cal-day.is-selected {
+  background: var(--c-primary);
+  color: #fff;
+  font-weight: 700;
+}
+
+.cal-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--c-primary);
+}
+.cal-dot.is-empty {
+  visibility: hidden;
+}
+.cal-day.is-selected .cal-dot {
+  background: #fff;
+}
+
+.cal-retry {
+  align-self: center;
+}
