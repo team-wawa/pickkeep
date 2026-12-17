@@ -613,6 +613,51 @@ Authorization: Bearer <익명 로그인 토큰>
 | 401  | 로그인 토큰이 없거나 틀림                                          |
 | 500  | DB 조회 실패                                                       |
 
+### 12.3 `GET /share/{token}`, `POST /share/{token}/check` 공유 열람 (프론트 기대 모양, #53)
+
+로그인 없이 링크 토큰만으로 부른다 (`Authorization` 헤더 없음). 프론트에서는 `src/api/shares.js`의 `getSharedPage()`, `checkSharedAction()`이 부르고, 응답은 `toSharedAction()`이 화면용으로 바꾼다.
+
+**`GET /share/{token}` 응답 (200)**
+
+```json
+{
+  "title": "겨울 캠프 참가자 모집",
+  "summary": "12월 24일 출발, 참가비 입금 필요",
+  "actions": [
+    {
+      "id": "uuid",
+      "action_type": "payment",
+      "title": "참가비 입금하기",
+      "datetime": "2026-12-12T23:59:00+09:00",
+      "all_day": false,
+      "requirements": ["참가비 3만원", "입금자명은 본인 이름"],
+      "quick_actions": [{ "type": "copy", "label": "계좌 복사", "value": "국민 000-00-0000" }],
+      "checked_by": ["민수", "지아"]
+    }
+  ]
+}
+```
+
+- `requirements`: `actions.requirements`(준비물·조건) 문자열 배열. 화면에서 `·`로 이어 한 줄로 보여준다 (없으면 안 보임)
+- `quick_actions[].type`: `copy`(복사) · `link`(열기) · `call`(전화). `link`는 `http://`, `https://`로 시작하는 값만 화면에 버튼으로 보인다
+- `checked_by`: 완료 체크한 사람들의 닉네임
+- 원본 이미지, `evidence`, `organizer`, 숨김 처리된 항목은 보내지 않는다
+
+**`POST /share/{token}/check` 요청·응답**
+
+```json
+{ "action_id": "uuid", "nickname": "민수", "done": true }
+```
+
+- `done`이 `true`면 체크, `false`면 해제. 응답 본문은 쓰지 않는다 (200이면 성공)
+- 같은 닉네임이 같은 행동을 다시 보내면 `share_checks`의 한 줄을 갱신한다
+
+**오류**
+
+- 404: 없는 링크. 화면에 "없어졌거나 기간이 지난 링크예요"
+- 410: 만료된 링크(`expires_at` 지남). 화면 문구는 404와 같다
+- 500: DB 조회·저장 실패. 화면에 "공지를 불러오지 못했어요" / "저장하지 못했어요"
+
 ## 13. AI 설계
 
 v1.0과 같다. 캘린더 탭은 AI 결과 형식을 바꾸지 않는다.
