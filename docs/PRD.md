@@ -538,8 +538,8 @@ users (Supabase 익명 로그인)
   - `PATCH /actions/{id}`, `POST /captures/{id}/actions`: 요청은 `actions` 칸 이름 그대로, 바꿀 칸만 (`status`, `edited_by_user`, `capacity` 등). 응답은 행동 1건
   - `GET /captures/{id}`: `captures` 칸 + `actions` 배열 + `image_url` (Storage 경로를 화면에서 열 수 있는 주소로 바꾼 값)
   - `PATCH /captures/{id}`: 요청 `{ title }` 또는 `{ summary }`, 응답은 원본
-  - `POST /captures/{id}/share`: 요청 `{ include_account }` (계좌번호 공유 여부), 응답 `{ url }`
-  - `GET /captures/{id}/share`: 응답 `{ url, checks: [{ action_id, nickname }] }`
+  - `POST /captures/{id}/share`: 요청 `{ include_account }` (계좌번호 공유 여부), 응답 `{ url, include_account }` (구현 완료, #83. 12.2 참고)
+  - `GET /captures/{id}/share`: 응답 `{ url, include_account, checks: [{ action_id, nickname }] }` (구현 완료, #83)
   - `GET /shares`: 공지마다 `capture_id`, 제목, 다음 기한 행동(제목·시각), 행동별 완료 인원
 
 | API                                        | 인증         | 설명                                                                                          | 대상 테이블                                     | 담당                                                 |
@@ -612,6 +612,56 @@ Authorization: Bearer <익명 로그인 토큰>
 | 400  | `from`·`to` 형식이 틀림, `from`이 `to`보다 늦음, 기간이 100일 초과 |
 | 401  | 로그인 토큰이 없거나 틀림                                          |
 | 500  | DB 조회 실패                                                       |
+
+### 12.2 `POST·GET /captures/{id}/share` 공유 링크·현황판 (구현 완료, #83)
+
+프론트에서는 `src/api/shareStatus.js`의 `createShare()`·`toShareStatus()`가 이 응답을 쓴다.
+
+**공유 링크 만들기**
+
+```
+POST /captures/{id}/share
+Authorization: Bearer <익명 로그인 토큰>
+
+{ "include_account": true }
+```
+
+```json
+{ "url": "https://<프론트 주소>/s/<토큰>", "include_account": true }
+```
+
+- 링크는 프론트 공유 열람 화면(`/s/:token`). 앞부분은 백엔드 `.env`의 `FRONTEND_ORIGINS` 첫 번째 값
+- 공지 1개당 링크 1개. 이미 공유한 공지를 다시 공유하면 **토큰은 그대로**, 계좌번호 포함 여부만 바뀐다 (단톡방에 보낸 링크가 끊기지 않게)
+- `include_account`를 안 보내면 `false` (계좌번호는 기본으로 공유하지 않음)
+
+**현황판**
+
+```
+GET /captures/{id}/share
+```
+
+```json
+{
+  "url": "https://<프론트 주소>/s/<토큰>",
+  "include_account": false,
+  "checks": [
+    { "action_id": "uuid", "nickname": "지민" },
+    { "action_id": "uuid", "nickname": "하늘" }
+  ]
+}
+```
+
+- `checks`는 지금 완료 상태인 체크만 (체크를 푼 사람은 빠짐), 먼저 체크한 순서
+
+**오류**
+
+| 코드 | 언제                                                                       |
+| ---- | -------------------------------------------------------------------------- |
+| 401  | 로그인 토큰이 없거나 틀림                                                  |
+| 404  | 내 원본이 아님(없거나 남의 것), 현황판은 아직 공유하지 않은 공지일 때도    |
+| 422  | 원본 id가 uuid가 아님, 요청에 모르는 칸이 있음                             |
+| 500  | DB 조회·저장 실패                                                          |
+| 503  | 서버에 Supabase 설정이 없음                                                |
 
 ## 13. AI 설계
 

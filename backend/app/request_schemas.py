@@ -81,3 +81,15 @@ class CaptureUpdate(BaseModel):
 
     def changes(self) -> dict:
         return self.model_dump(exclude_unset=True, mode="json")
+
+
+class ShareCreate(BaseModel):
+    """POST /captures/{id}/share: 계좌번호도 같이 보여 줄지. 예) {"include_account": true}"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    include_account: bool = False
+
+    def include_fields(self) -> dict:
+        """shares.include_fields 에 넣을 값. 나중에 공유 항목이 늘면 여기에 칸을 더한다."""
+        return {"account": self.include_account}
