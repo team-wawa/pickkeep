@@ -1,15 +1,19 @@
 import { useEffect, useMemo, useState } from 'react'
 import ActionSummaryCard from '../components/ActionSummaryCard'
 import { useActionsInRange } from '../hooks/useActionsInRange'
+import { COLOR_GROUPS, colorGroupOf } from '../utils/actionColors'
 import { addDays, isSameDay, startOfDay } from '../utils/date'
 import './CalendarPage.css'
 
 // 캘린더 탭 = 한 달 보기 (US-21). 모양은 docs/design/screens/02-calendar.png
 // - 헤더: ‹ 2026년 12월 ›
-// - 월 그리드: 행동이 있는 날짜에 파란 점 (신뢰도 표시는 결과 확인 화면·원본 상세에서만)
+// - 월 그리드: 행동이 있는 날짜에 종류별 색 점 (다른 종류만 최대 3개, 시간 순. 완료한 행동은 회색)
+//   신뢰도 표시는 결과 확인 화면·원본 상세에서만 한다
+// - 달력 아래에 색 범례 한 줄
 // - 날짜를 누르면 아래에 그날의 행동 카드 목록. 카드를 누르면 원본 상세
 // 날짜 없는 행동(visit)은 보관함에서 보므로 여기엔 표시하지 않는다
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
+const MAX_DOTS = 3
 
 export default function CalendarPage() {
   const now = useNow()
@@ -79,6 +83,14 @@ export default function CalendarPage() {
             ),
           )}
         </div>
+        <ul className="cal-legend" aria-label="점 색 설명">
+          {COLOR_GROUPS.map((group) => (
+            <li key={group.key}>
+              <span className="cal-dot" data-kind={group.key} aria-hidden="true" />
+              {group.label}
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className="stack">
@@ -104,7 +116,7 @@ export default function CalendarPage() {
   )
 }
 
-// 날짜 칸 하나. 행동이 있으면 파란 점
+// 날짜 칸 하나. 행동이 있으면 종류별 색 점
 // 점이 없는 날도 자리는 비워 둬서, 점 유무와 상관없이 숫자 높이가 같다
 function DayCell({ date, list, isToday, isSelected, onSelect }) {
   const className = [
@@ -125,9 +137,25 @@ function DayCell({ date, list, isToday, isSelected, onSelect }) {
       onClick={onSelect}
     >
       <span>{date.getDate()}</span>
-      <span className={`cal-dot${list.length ? '' : ' is-empty'}`} />
+      <span className="cal-dots">
+        {dayDots(list).map((dot) => (
+          <span key={dot.kind} className="cal-dot" data-kind={dot.kind} data-done={dot.done} />
+        ))}
+      </span>
     </button>
   )
+}
+
+// 그날 행동 → 점 목록. 같은 색 묶음은 점 하나, 시간 순으로 최대 3개.
+// 그 묶음의 행동이 모두 완료면 회색 점 (list 는 이미 시간 순)
+function dayDots(list) {
+  const groups = new Map()
+  for (const a of list) {
+    const kind = colorGroupOf(a.type)
+    const done = a.status === 'done'
+    groups.set(kind, groups.has(kind) ? groups.get(kind) && done : done)
+  }
+  return [...groups].slice(0, MAX_DOTS).map(([kind, done]) => ({ kind, done }))
 }
 
 // 1분마다 현재 시각을 갱신 (지난 일정 회색 표시)
