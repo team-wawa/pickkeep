@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import BackButton from '../components/BackButton'
 import { useGoBack } from '../hooks/useGoBack'
-import { createAppointment, getSavedPlaces } from '../api/appointments'
+import { createAppointment } from '../api/appointments'
+import { getPlaces } from '../api/places'
 import { paths } from '../routes'
 import './AppointmentNewPage.css'
 
@@ -28,7 +29,7 @@ export default function AppointmentNewPage() {
 
   // 저장 장소를 못 불러와도 입력은 막지 않는다
   useEffect(() => {
-    getSavedPlaces()
+    getPlaces()
       .then(setPlaces)
       .catch(() => setPlaces([]))
   }, [])
