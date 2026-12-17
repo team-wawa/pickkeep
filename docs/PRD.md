@@ -560,7 +560,7 @@ users (Supabase 익명 로그인)
 | `GET /share/{token}`                       | 링크 토큰    | 공유 페이지 내용 (숨김 항목 제외) + 체크 현황                                                 | `shares`, `captures`, `actions`, `share_checks` | 서윤                                                 |
 | `POST /share/{token}/check`                | 링크 토큰    | 닉네임으로 완료 체크                                                                          | `share_checks`                                  | 서윤                                                 |
 | `POST /push-subscriptions`                 | 로그인 토큰  | 웹 푸시 구독 등록                                                                             | `push_subscriptions`                            | 세연 · 소은                                          |
-| `POST /reminders/send`                     | pg_cron 전용 | `pg_cron`이 1분마다 호출. `notify_at <= now()`, 미발송, 미완료 행동 발송. 호출용 비밀 값 확인 | `actions`, `push_subscriptions`                 | 세연                                                 |
+| `POST /reminders/send`                     | pg_cron 전용 | `pg_cron`이 1분마다 호출. `notify_at`이 지난 지 하루 안, 미발송, 미완료 행동 발송. 호출용 비밀 값 확인 | `actions`, `push_subscriptions`                 | 세연                                                 |
 | **`POST /calendar-feed` (P1, v1.1)**       | 로그인 토큰  | 캘린더 구독 링크 발급·재발급                                                                  | `calendar_feeds`                                | 세연 · 예진                                          |
 | **`GET /calendar/{token}.ics` (P1, v1.1)** | 링크 토큰    | 토큰 사용자의 날짜 있는 행동을 `text/calendar`(.ics)로 반환. 제목·날짜·장소만                 | `calendar_feeds`, `actions`                     | 세연                                                 |
 
@@ -652,7 +652,7 @@ v1.0과 같다. 캘린더 탭은 AI 결과 형식을 바꾸지 않는다.
 
 ## 14. 알림 설계
 
-- **알림 시각:** `notify_at = datetime − lead_time_minutes` (종일 일정은 해당 날짜 09:00 기준)
+- **알림 시각:** `notify_at = datetime − lead_time_minutes` (종일 일정은 해당 날짜 09:00 기준). 날짜나 `lead_time_minutes`가 없으면 알림 없음
 - **발송:** `pg_cron`이 1분마다 FastAPI 알림 API(`POST /reminders/send`) 호출 → 조건에 맞는 행동을 웹 푸시로 발송, 구독이 없으면 이메일
 - **재설정:** 날짜·종류를 수정하면 `notify_at` 재계산, `notified_at` 초기화
 - **완료 시:** `status = done`이면 발송하지 않음

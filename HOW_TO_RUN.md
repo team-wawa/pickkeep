@@ -98,7 +98,7 @@ export function getActions(from, to) {
 
 ## 알림 (웹 푸시·이메일)
 
-행동의 `notify_at`(DB 트리거가 계산)이 지나면 `pg_cron`이 1분마다 `POST /reminders/send`를 불러 알림을 보냅니다. 웹 푸시를 받을 기기가 없으면 이메일로 보냅니다.
+행동의 `notify_at`(DB 트리거가 계산)이 지나면 `pg_cron`이 1분마다 `POST /reminders/send`를 불러 알림을 보냅니다. 웹 푸시를 받을 기기가 없으면 이메일로 보냅니다. 보낼 시각이 하루 넘게 지난 알림은 보내지 않습니다.
 
 ### 처음 한 번 설정 (백엔드)
 
@@ -111,7 +111,7 @@ export function getActions(from, to) {
 2. **`REMINDER_SECRET`** 에 긴 랜덤 문자열을 넣습니다 (`.env`와 Render 둘 다).
    `python -c "import secrets; print(secrets.token_urlsafe(32))"`
 3. (선택) 이메일 알림: `SMTP_HOST`·`SMTP_PORT`·`SMTP_USER`·`SMTP_PASSWORD`·`SMTP_FROM`. 비우면 이메일은 보내지 않습니다.
-4. **pg_cron 등록**: 백엔드를 배포한 뒤 `docs/migrations/2026-12-18_reminder_cron.sql`을 Supabase SQL Editor에서 실행합니다.
+4. **pg_cron 등록**: `docs/migrations/2026-12-18_notify_at_null_lead_time.sql`(알림 시점이 없으면 알림 안 보냄)을 먼저 실행해 둡니다. 그다음 백엔드를 배포한 뒤 `docs/migrations/2026-12-18_reminder_cron.sql`을 Supabase SQL Editor에서 실행합니다.
    파일 안 1번(Vault에 주소·비밀 값 저장)은 실제 값으로 바꿔서 따로 실행하고, 값은 커밋하지 않습니다.
 
 ### 프론트에서 구독하기

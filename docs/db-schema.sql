@@ -47,7 +47,7 @@ create table actions (
 -- 내 행동을 기간으로 조회 (홈 대시보드·캘린더·구독 피드가 모두 이 조건으로 조회)
 create index actions_user_datetime_idx on actions (user_id, datetime);
 
--- 알림 보낼 행동 찾기 (1분마다 "보낼 시각이 지났고, 아직 안 보냈고, 미완료"인 것만)
+-- 알림 보낼 행동 찾기 (1분마다 "보낼 시각이 지났고(하루 안), 아직 안 보냈고, 미완료"인 것만)
 create index actions_notify_idx on actions (notify_at)
   where notified_at is null and status = 'todo';
 
@@ -92,7 +92,8 @@ create table push_subscriptions (
 create index push_subscriptions_user_idx on push_subscriptions (user_id);
 
 -- 알림 시각 계산: datetime − lead_time_minutes
--- 종일 일정은 그날 09:00(한국 시간)을 기준으로 뺀다. 날짜가 없으면(visit 등) 알림 없음
+-- 종일 일정은 그날 09:00(한국 시간)을 기준으로 뺀다.
+-- 날짜가 없거나 lead_time_minutes 가 null 이면 알림 없음 (백엔드 fill_lead_time 과 같은 뜻)
 create or replace function compute_notify_at(
   p_datetime timestamptz,
   p_all_day boolean,
@@ -102,11 +103,12 @@ language sql stable
 as $$
   select case
     when p_datetime is null then null
+    when p_lead_time_minutes is null then null
     when p_all_day then
       (((p_datetime at time zone 'Asia/Seoul')::date + time '09:00') at time zone 'Asia/Seoul')
-        - make_interval(mins => coalesce(p_lead_time_minutes, 0))
+        - make_interval(mins => p_lead_time_minutes)
     else
-      p_datetime - make_interval(mins => coalesce(p_lead_time_minutes, 0))
+      p_datetime - make_interval(mins => p_lead_time_minutes)
   end
 $$;
 
