@@ -1,12 +1,11 @@
 // 직접 입력(분석 실패한 캡처) 저장 서버 호출.
-// 서버 응답 모양이 바뀌면 이 파일만 고치면 된다.
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
+// 서버 응답 모양이 바뀌면 이 파일만 고치면 된다. 요청·응답 모양: PRD 12장 POST /captures/manual
+import { apiFetch } from './client'
 
 // 원본 1개 + 행동 여러 개를 한 번에 저장한다.
 // todos: [{ title, actionType, date: 'YYYY-MM-DD', time: 'HH:MM' | '', allDay }]
 export async function saveManualCapture({ imagePath, category, title, description, todos }) {
-  const res = await fetch(`${API_URL}/captures/manual`, {
+  return apiFetch('/captures/manual', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -24,9 +23,4 @@ export async function saveManualCapture({ imagePath, category, title, descriptio
       })),
     }),
   })
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}))
-    throw new Error(body.detail || `서버 오류 (${res.status})`)
-  }
-  return res.json()
 }
