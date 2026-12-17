@@ -1,10 +1,15 @@
 from typing import Optional
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app import config
 from app.auth import get_user_id
-from app.services.action_response import to_action_response
+from app.request_schemas import NOT_NULL_ACTION_FIELDS, ActionUpdate
+from app.routers.common import db_call, reject_nulls, require_user
+from app.services import capture_store
+from app.services.action_defaults import fill_lead_time
+from app.services.action_response import to_action_detail, to_action_response
 from app.services.date_range import parse_range
 from app.services.db import list_actions_in_range
 
@@ -37,3 +42,42 @@ def list_actions(
     except Exception as e:
         raise HTTPException(500, f"일정을 불러오지 못했어요: {e}")
     return [to_action_response(row) for row in rows]
+
+
+@router.patch("/actions/{action_id}")
+def update_action(
+    action_id: UUID,
+    body: ActionUpdate,
+    user_id: Optional[str] = Depends(get_user_id),
+):
+    """행동 수정·완료 체크. 바꿀 칸만 보낸다. 예) {"status": "done"}
+
+    날짜나 알림 시점을 바꾸면 DB 트리거가 notify_at 을 다시 계산한다.
+    날짜가 새로 생겼는데 알림 시점이 없으면 행동 종류별 기본값을 넣는다.
+    """
+    uid = require_user(user_id)
+    changes = body.changes()
+    if not changes:
+        raise HTTPException(400, "바꿀 내용을 보내 주세요.")
+    reject_nulls(changes, NOT_NULL_ACTION_FIELDS)
+
+    current = db_call("행동을 불러오지", capture_store.get_action, uid, str(action_id))
+    if current is None:
+        raise HTTPException(404, "행동을 찾을 수 없어요.")
+
+    fill_lead_time(changes, current)
+    row = db_call("행동을 고치지", capture_store.update_action, uid, str(action_id), changes)
+    if row is None:
+        raise HTTPException(404, "행동을 찾을 수 없어요.")
+    return to_action_detail(row)
+
+
+@router.delete("/actions/{action_id}")
+def delete_action(action_id: UUID, user_id: Optional[str] = Depends(get_user_id)):
+    """행동 삭제. 알림(notify_at)은 행동과 같은 줄이라 같이 사라지고, 공유 체크도 DB가 같이 지운다."""
+    uid = require_user(user_id)
+    deleted = db_call("행동을 지우지", capture_store.delete_action, uid, str(action_id))
+    if not deleted:
+        raise HTTPException(404, "행동을 찾을 수 없어요.")
+    # 프론트 apiFetch 가 응답을 JSON 으로 읽으므로 빈 응답 대신 JSON 을 돌려준다
+    return {"id": str(action_id), "deleted": True}

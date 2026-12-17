@@ -26,3 +26,51 @@ def to_action_response(row: dict) -> dict:
     capture = row.get("captures") or {}
     item["captures"] = {"title": capture.get("title") or ""}
     return item
+
+
+# 원본 상세·수정 응답에 더 보내는 칸 (프론트 toActionDetail() 이 읽는 칸)
+DETAIL_FIELDS = (
+    "evidence",
+    "lead_time_reason",
+    "quick_actions",
+    "requirements",
+    "edited_by_user",
+    "capacity",
+)
+
+
+def to_action_detail(row: dict) -> dict:
+    """DB 행 1개 → 상세 응답 1개 (목록 칸 + 근거 문장·실행 버튼 등)."""
+    item = to_action_response(row)
+    for field in DETAIL_FIELDS:
+        item[field] = row.get(field)
+    return item
+
+
+# 원본 응답에 보내는 칸. user_id·ai_raw·image_path 는 보내지 않는다 (이미지는 image_url 로)
+CAPTURE_FIELDS = (
+    "id",
+    "input_type",
+    "category",
+    "title",
+    "summary",
+    "organizer",
+    "area_tag",
+    "warnings",
+    "raw_text",
+    "created_at",
+)
+
+
+def _action_sort_key(row: dict):
+    # 날짜 있는 행동을 날짜순으로 먼저, 날짜 없는 행동(visit 등)은 뒤로
+    return (row.get("datetime") is None, row.get("datetime") or "")
+
+
+def to_capture_detail(row: dict, image_url: str | None) -> dict:
+    """원본 1개(+ 행동 목록) → 응답. 프론트 captures.js 의 toCapture() 가 읽는다."""
+    item = {field: row.get(field) for field in CAPTURE_FIELDS}
+    item["image_url"] = image_url
+    actions = sorted(row.get("actions") or [], key=_action_sort_key)
+    item["actions"] = [to_action_detail(a) for a in actions]
+    return item
