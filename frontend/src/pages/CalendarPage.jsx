@@ -1,16 +1,178 @@
-import PagePlaceholder from '../components/PagePlaceholder'
-import { paths } from '../routes'
+import { useEffect, useMemo, useState } from 'react'
+import ActionSummaryCard from '../components/ActionSummaryCard'
+import { useActionsInRange } from '../hooks/useActionsInRange'
+import { addDays, isSameDay, startOfDay } from '../utils/date'
+import './CalendarPage.css'
 
-// 캘린더 탭: 한 달 보기
-// 보여주는 데이터: 한 달 동안의 행동 (actions.datetime). 날짜마다 점, 확인이 필요한 행동은 노란 점
-// 날짜를 누르면 그날 행동 목록, 행동을 누르면 원본 상세
-// 표시 규칙: all_day 는 날짜만, 시간이 지난 일정은 회색, 완료는 파란색
+// 캘린더 탭 = 한 달 보기 (US-21). 모양은 docs/design/screens/02-calendar.png
+// - 헤더: ‹ 2026년 12월 ›
+// - 월 그리드: 행동이 있는 날짜에 파란 점 (신뢰도 표시는 결과 확인 화면·원본 상세에서만)
+// - 날짜를 누르면 아래에 그날의 행동 카드 목록. 카드를 누르면 원본 상세
+// 날짜 없는 행동(visit)은 보관함에서 보므로 여기엔 표시하지 않는다
+const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
+
 export default function CalendarPage() {
+  const now = useNow()
+  const today = startOfDay(now)
+  const [month, setMonth] = useState(() => firstOfMonth(new Date()))
+  const [selected, setSelected] = useState(() => startOfDay(new Date()))
+
+  const cells = useMemo(() => monthCells(month), [month])
+  const from = firstOfMonth(month)
+  const to = new Date(month.getFullYear(), month.getMonth() + 1, 1)
+  const { actions, loading, error, reload } = useActionsInRange(from, to)
+
+  // 날짜별로 묶기 (시간 순). 불러오는 동안에는 이전 달 점이 남지 않게 비운다
+  const byDay = useMemo(() => {
+    const map = new Map()
+    if (loading) return map
+    const dated = actions.filter((a) => a.datetime && a.type !== 'visit')
+    for (const a of [...dated].sort(byTime)) {
+      const key = dayKey(a.datetime)
+      map.set(key, [...(map.get(key) || []), a])
+    }
+    return map
+  }, [actions, loading])
+
+  const items = byDay.get(dayKey(selected)) || []
+  function goMonth(delta) {
+    const next = new Date(month.getFullYear(), month.getMonth() + delta, 1)
+    setMonth(next)
+    setSelected(isSameMonth(next, today) ? today : next)
+  }
+
   return (
-    <PagePlaceholder
-      title="캘린더"
-      parts={['월 달력 (날짜별 점)', '선택한 날짜의 행동 목록']}
-      links={[{ to: paths.capture('example'), label: '원본 상세 (예시)' }]}
-    />
+    <div className="cal-page">
+      <header className="cal-head">
+        <button type="button" className="cal-nav" aria-label="이전 달" onClick={() => goMonth(-1)}>
+          ‹
+        </button>
+        <h1 className="page-title cal-title" aria-live="polite">
+          {month.getFullYear()}년 {month.getMonth() + 1}월
+        </h1>
+        <button type="button" className="cal-nav" aria-label="다음 달" onClick={() => goMonth(1)}>
+          ›
+        </button>
+      </header>
+
+      <section className="card cal-grid-card" aria-label="월 달력">
+        <div className="cal-grid cal-weekdays" aria-hidden="true">
+          {WEEKDAYS.map((w, i) => (
+            <span key={w} className={i === 0 ? 'is-sun' : ''}>
+              {w}
+            </span>
+          ))}
+        </div>
+        <div className="cal-grid">
+          {cells.map((date, i) =>
+            date ? (
+              <DayCell
+                key={i}
+                date={date}
+                list={byDay.get(dayKey(date)) || []}
+                isToday={isSameDay(date, today)}
+                isSelected={isSameDay(date, selected)}
+                onSelect={() => setSelected(date)}
+              />
+            ) : (
+              <span key={i} />
+            ),
+          )}
+        </div>
+      </section>
+
+      <section className="stack">
+        <h2 className="section-title">{dayTitle(selected)}</h2>
+
+        {loading && <div className="empty">불러오는 중…</div>}
+
+        {error && (
+          <div className="empty stack">
+            <span>일정을 불러오지 못했어요</span>
+            <button type="button" className="chip cal-retry" onClick={reload}>
+              다시 시도
+            </button>
+          </div>
+        )}
+
+        {!loading && !error && items.length === 0 && <div className="empty">일정이 없어요</div>}
+        {!loading &&
+          !error &&
+          items.map((a) => <ActionSummaryCard key={a.id} action={a} now={now} />)}
+      </section>
+    </div>
   )
+}
+
+// 날짜 칸 하나. 행동이 있으면 파란 점
+// 점이 없는 날도 자리는 비워 둬서, 점 유무와 상관없이 숫자 높이가 같다
+function DayCell({ date, list, isToday, isSelected, onSelect }) {
+  const className = [
+    'cal-day',
+    date.getDay() === 0 && 'is-sun',
+    isToday && 'is-today',
+    isSelected && 'is-selected',
+  ]
+    .filter(Boolean)
+    .join(' ')
+
+  return (
+    <button
+      type="button"
+      className={className}
+      aria-pressed={isSelected}
+      aria-label={`${date.getMonth() + 1}월 ${date.getDate()}일${list.length ? `, 일정 ${list.length}개` : ''}`}
+      onClick={onSelect}
+    >
+      <span>{date.getDate()}</span>
+      <span className={`cal-dot${list.length ? '' : ' is-empty'}`} />
+    </button>
+  )
+}
+
+// 1분마다 현재 시각을 갱신 (지난 일정 회색 표시)
+function useNow() {
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 60 * 1000)
+    return () => clearInterval(timer)
+  }, [])
+  return now
+}
+
+function firstOfMonth(date) {
+  return new Date(date.getFullYear(), date.getMonth(), 1)
+}
+
+function isSameMonth(a, b) {
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth()
+}
+
+// 그 달 달력 칸. 일요일부터 시작, 앞뒤 빈 칸은 null
+function monthCells(month) {
+  const first = firstOfMonth(month)
+  const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()
+  const weeks = Math.ceil((first.getDay() + days) / 7)
+  return Array.from({ length: weeks * 7 }, (_, i) => {
+    const offset = i - first.getDay()
+    return offset >= 0 && offset < days ? addDays(first, offset) : null
+  })
+}
+
+// 같은 날 비교용 키 (기기 시간대 기준)
+function dayKey(date) {
+  const d = new Date(date)
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
+}
+
+// "12월 2일 (수)"
+function dayTitle(date) {
+  return `${date.getMonth() + 1}월 ${date.getDate()}일 (${WEEKDAYS[date.getDay()]})`
+}
+
+// 시간 순. 같은 날이면 종일 일정이 먼저
+function byTime(a, b) {
+  const ta = a.allDay ? startOfDay(a.datetime) : new Date(a.datetime)
+  const tb = b.allDay ? startOfDay(b.datetime) : new Date(b.datetime)
+  return ta - tb
 }
