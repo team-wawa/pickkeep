@@ -756,6 +756,46 @@ Authorization: Bearer <익명 로그인 토큰>
 
 **오류**: 401 로그인 토큰 없음·틀림, 500 DB 조회 실패, 503 Supabase 설정 없음
 
+### 12.5 `GET /places`, `POST /appointments`, `POST /captures/manual` 장소·약속·직접 입력 (구현 완료, #89)
+
+로그인 토큰 필요. 프론트는 `src/api/places.js`, `appointments.js`, `manual.js`가 부른다.
+
+**저장 장소**: `GET /places` (선택: `?area_tag=성수`)
+
+```json
+[{ "id": "uuid", "title": "성수 카페", "summary": "", "area_tag": "성수", "created_at": "2026-12-16T10:00:00+00:00" }]
+```
+
+- 내가 저장한 장소 캡처(`category = place`), 최근 것부터. 동네별로 묶는 건 화면에서
+
+**약속 등록**: `POST /appointments`
+
+```json
+{ "title": "지민이랑 저녁", "datetime": "2026-12-20T09:00:00.000Z", "all_day": false, "area_tag": "성수", "location": null }
+```
+
+- 원본(`input_type = manual`) 1개 + `appointment` 행동 1개를 만든다. 알림은 기본 2시간 전
+- `datetime`은 꼭 필요. 시간대가 없으면 한국 시간
+
+**직접 입력**: `POST /captures/manual` (AI 분석이 실패한 캡처를 사람이 정리)
+
+```json
+{
+  "category": "notice",
+  "title": "겨울 캠프 공지",
+  "description": "참가 신청과 입금 안내",
+  "actions": [{ "title": "참가비 입금", "action_type": "payment", "datetime": "2026-12-12T14:59:00.000Z", "all_day": true }]
+}
+```
+
+- 원본 1개 + 할 일 0~20개. `description`은 `summary`로 저장. 날짜가 있는 할 일은 종류별 알림 기본값
+- `image_path`는 받지만 **저장하지 않는다.** 분석이 실패한 이미지는 서버에 올라가지 않아서, 받은 경로를 그대로 쓰면 남의 이미지를 가리킬 수 있다
+- 직접 넣은 행동은 `confidence = high`, `edited_by_user = true` ("확인이 필요해요"가 뜨지 않음)
+
+**응답 (201, 약속·직접 입력 공통)**: `{ "capture_id": "uuid", "actions": [행동, …] }` (행동 모양은 `GET /captures/{id}`의 `actions`와 같다)
+
+**오류**: 401 로그인 토큰 없음·틀림, 422 제목이 비었거나 모르는 종류·칸, 할 일 21개 이상, 500 DB 저장 실패, 503 Supabase 설정 없음
+
 ## 13. AI 설계
 
 v1.0과 같다. 캘린더 탭은 AI 결과 형식을 바꾸지 않는다.
