@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import BackButton from '../components/BackButton'
 import { useGoBack } from '../hooks/useGoBack'
 import { createAppointment } from '../api/appointments'
@@ -8,6 +9,7 @@ import './AppointmentNewPage.css'
 
 // 약속 등록 (US-10). 모양은 docs/design/screens/15-appointment-new.png
 // 입력: 제목(선택), 날짜, 시간, 동네
+// - 날짜는 주소의 ?date=YYYY-MM-DD 로 채울 수 있다 (캘린더 [이 날 약속 추가], US-22). 없거나 틀리면 오늘
 // - 제목을 비우면 "성수에서 약속"처럼 동네로 만든다
 // - "저장 장소에 있는 동네" 이름표를 누르면 동네 칸에 채운다
 // 저장 후: 같은 동네의 저장 장소를 추천으로 보여준다 → [확인]을 누르면 이전 화면
@@ -17,9 +19,19 @@ function todayText() {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
+// 주소로 받은 날짜가 실제 있는 날짜면 그대로, 아니면 오늘 (2026-02-30 같은 값은 버린다)
+function initialDate(param) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(param ?? '')) return todayText()
+  const [y, m, d] = param.split('-').map(Number)
+  const date = new Date(y, m - 1, d)
+  const valid = date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d
+  return valid ? param : todayText()
+}
+
 export default function AppointmentNewPage() {
+  const [searchParams] = useSearchParams()
   const [title, setTitle] = useState('')
-  const [date, setDate] = useState(todayText())
+  const [date, setDate] = useState(() => initialDate(searchParams.get('date')))
   const [time, setTime] = useState('')
   const [area, setArea] = useState('')
   const [places, setPlaces] = useState([])
