@@ -7,6 +7,7 @@ from app.auth import get_user_id
 from app.request_schemas import ShareCreate
 from app.routers.common import db_call, require_user
 from app.services import capture_store, share_store
+from app.services.my_shares_response import to_my_shares
 from app.services.share_token import new_token, share_url
 
 router = APIRouter()
@@ -68,3 +69,15 @@ def get_share_status(capture_id: UUID, user_id: Optional[str] = Depends(get_user
         **_share_response(share),
         "checks": [{"action_id": c["action_id"], "nickname": c["nickname"]} for c in checks],
     }
+
+
+@router.get("/shares")
+def list_my_shares(user_id: Optional[str] = Depends(get_user_id)):
+    """내가 공유 중인 공지 목록 (홈 "공유 중인 공지"). 최근에 공유한 공지부터.
+
+    공지마다 {capture_id, title, url, shared_at, next_action, actions: [{action_id, title, done, capacity}]}
+    """
+    uid = require_user(user_id)
+    shares = db_call("공유 목록 조회", share_store.list_my_shares, uid)
+    checks = db_call("완료 체크 조회", share_store.list_done_checks_for_shares, [s["id"] for s in shares])
+    return to_my_shares(shares, checks)

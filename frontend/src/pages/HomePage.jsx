@@ -203,8 +203,9 @@ function SharedNotices() {
           <div className="card-title">{s.title}</div>
           {s.nextAction && (
             <div className="muted">
-              다음 기한: {s.nextAction.title} {formatDay(s.nextAction.datetime)}{' '}
-              {formatTime(s.nextAction.datetime)}까지
+              다음 기한: {s.nextAction.title} {formatDay(s.nextAction.datetime)}
+              {/* 종일 일정은 0시로 저장돼서 시각을 빼고 날짜만 */}
+              {s.nextAction.allDay ? '' : ` ${formatTime(s.nextAction.datetime)}`}까지
             </div>
           )}
           {s.counts.length > 0 && (

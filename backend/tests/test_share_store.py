@@ -119,5 +119,25 @@ class SharedPageStoreTest(ShareStoreTest):
         )
 
 
+class MySharesStoreTest(ShareStoreTest):
+    """내가 공유 중인 공지 목록 (홈)"""
+
+    def test_내_공유_링크만_최근_것부터(self):
+        _, tables, calls = self.run_store(share_store.list_my_shares, "user-1")
+        self.assertEqual(tables, ["shares"])
+        self.assertIn(("eq", "user_id", "user-1"), calls)
+        self.assertIn(("order", "created_at"), calls)
+
+    def test_완료_체크는_여러_링크를_한_번에_done만(self):
+        _, tables, calls = self.run_store(share_store.list_done_checks_for_shares, ["s1", "s2"])
+        self.assertEqual(tables, ["share_checks"])
+        self.assertIn(("in_", "share_id", ["s1", "s2"]), calls)
+        self.assertIn(("eq", "done", True), calls)
+
+    def test_공유_링크가_없으면_DB에_묻지_않는다(self):
+        result, tables, _ = self.run_store(share_store.list_done_checks_for_shares, [])
+        self.assertEqual((result, tables), ([], []))
+
+
 if __name__ == "__main__":
     unittest.main()
