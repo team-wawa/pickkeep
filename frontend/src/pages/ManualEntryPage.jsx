@@ -46,6 +46,8 @@ const newTodo = () => ({
   allDay: false,
 })
 
+// 서버가 받는 할 일 개수 상한 (PRD 12.5 POST /captures/manual)
+const MAX_TODOS = 20
 export default function ManualEntryPage() {
   const { state } = useLocation()
   const goBack = useGoBack(paths.add)
@@ -121,6 +123,7 @@ export default function ManualEntryPage() {
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="예: 학생회비 납부 안내"
+          maxLength={200}
           required
         />
       </label>
@@ -132,6 +135,7 @@ export default function ManualEntryPage() {
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           rows={3}
+          maxLength={2000}
         />
       </label>
 
@@ -147,13 +151,17 @@ export default function ManualEntryPage() {
         />
       ))}
 
-      <button
-        type="button"
-        className="btn btn-ghost"
-        onClick={() => setTodos((l) => [...l, newTodo()])}
-      >
-        + 할 일 추가
-      </button>
+      {todos.length < MAX_TODOS ? (
+        <button
+          type="button"
+          className="btn btn-ghost"
+          onClick={() => setTodos((l) => [...l, newTodo()])}
+        >
+          + 할 일 추가
+        </button>
+      ) : (
+        <p className="muted">할 일은 {MAX_TODOS}개까지 적을 수 있어요</p>
+      )}
 
       {!title.trim() && <p className="muted">제목을 적어야 저장할 수 있어요</p>}
       {error && <p className="manual-error">{error}</p>}
@@ -176,6 +184,7 @@ function TodoCard({ todo, showWarn, removable, onChange, onRemove }) {
           value={todo.title}
           onChange={(e) => onChange({ title: e.target.value })}
           placeholder="예: 서류 제출"
+          maxLength={200}
         />
       </label>
 

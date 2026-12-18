@@ -90,6 +90,7 @@ export default function AppointmentNewPage() {
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="예: 민지와 저녁 · 비우면 '성수에서 약속'"
+          maxLength={200}
         />
       </label>
 
@@ -122,6 +123,7 @@ export default function AppointmentNewPage() {
           value={area}
           onChange={(e) => setArea(e.target.value)}
           placeholder="예: 성수"
+          maxLength={50}
           required
         />
       </label>
