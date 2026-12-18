@@ -165,3 +165,35 @@
   justify-content: space-between;
   gap: 8px;
 }
+
+/* [월] [주] [목록] 보기 전환. 고른 보기는 파란 바탕 */
+.cal-views {
+  display: flex;
+  gap: 6px;
+}
+.cal-views .chip {
+  flex: 1;
+  justify-content: center;
+}
+.cal-views .chip[aria-pressed='true'] {
+  border-color: var(--c-primary);
+  background: var(--c-primary);
+  color: #fff;
+}
+
+/* 주·목록 보기: 하루 묶음 */
+.cal-days {
+  gap: 18px;
+}
+.cal-day-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cal-day-section .is-today {
+  color: var(--c-primary-text);
+}
+.cal-none {
+  margin: 0;
+  font-size: 13px;
+}
