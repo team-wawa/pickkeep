@@ -157,3 +157,11 @@
 .cal-retry {
   align-self: center;
 }
+
+/* 날짜 제목 + [이 날 약속 추가] 한 줄 */
+.cal-day-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
