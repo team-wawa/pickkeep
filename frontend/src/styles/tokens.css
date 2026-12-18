@@ -46,6 +46,15 @@
   --c-ok-bg: #e6f4ea;
   --c-ok: #1e6b34;
 
+  /* 행동 종류별 색: 캘린더 점·카드 배지·범례 (utils/actionColors.js 묶음과 같은 이름) */
+  --c-act-submit: #2f5bea;
+  --c-act-money: #d9730d;
+  --c-act-event: #8250df;
+  --c-act-meet: #1f9d6b;
+  --c-act-expiry: #d92d20;
+  --c-act-other: #6b7a99;
+  --c-act-done: #c9ced8; /* 완료한 행동의 점 */
+
   /* 모서리 */
   --r-card: 14px;
   --r-btn: 12px;

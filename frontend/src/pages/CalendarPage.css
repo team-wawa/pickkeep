@@ -83,17 +83,60 @@
   font-weight: 700;
 }
 
+/* 점 자리: 점이 없어도 높이를 유지한다. 점 3개가 칸 안에서 겹치지 않게 간격 3px */
+.cal-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 5px;
+}
 .cal-dot {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--c-primary);
+  background: var(--c-act-other);
 }
-.cal-dot.is-empty {
-  visibility: hidden;
+.cal-dot[data-kind='submit'] {
+  background: var(--c-act-submit);
 }
+.cal-dot[data-kind='money'] {
+  background: var(--c-act-money);
+}
+.cal-dot[data-kind='event'] {
+  background: var(--c-act-event);
+}
+.cal-dot[data-kind='meet'] {
+  background: var(--c-act-meet);
+}
+.cal-dot[data-kind='expiry'] {
+  background: var(--c-act-expiry);
+}
+/* 완료한 행동만 있는 묶음은 회색 */
+.cal-dot[data-done='true'] {
+  background: var(--c-act-done);
+}
+/* 선택한 날은 파란 바탕이라 점을 흰색으로 (색 설명은 아래 목록과 카드 배지로) */
 .cal-day.is-selected .cal-dot {
   background: #fff;
+}
+
+/* 달력 아래 색 범례 한 줄. 더 좁은 화면에서 넘치면 줄바꿈 */
+.cal-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--c-muted);
+}
+.cal-legend li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .cal-retry {
