@@ -6,7 +6,7 @@ import { addDays, isSameDay, startOfDay } from '../utils/date'
 import './CalendarPage.css'
 
 // 캘린더 탭 = 한 달 보기 (US-21). 모양은 docs/design/screens/02-calendar.png
-// - 헤더: ‹ 2026년 12월 ›
+// - 헤더: ‹ 2026년 12월 [오늘] ›. [오늘]은 다른 달이나 다른 날짜를 보고 있을 때만 보인다
 // - 월 그리드: 행동이 있는 날짜에 종류별 색 점 (다른 종류만 최대 3개, 시간 순. 완료한 행동은 회색)
 //   신뢰도 표시는 결과 확인 화면·원본 상세에서만 한다
 // - 달력 아래에 색 범례 한 줄
@@ -44,6 +44,11 @@ export default function CalendarPage() {
     setMonth(next)
     setSelected(isSameMonth(next, today) ? today : next)
   }
+  function goToday() {
+    setMonth(firstOfMonth(today))
+    setSelected(today)
+  }
+  const showToday = !isSameMonth(month, today) || !isSameDay(selected, today)
 
   return (
     <div className="cal-page">
@@ -51,9 +56,16 @@ export default function CalendarPage() {
         <button type="button" className="cal-nav" aria-label="이전 달" onClick={() => goMonth(-1)}>
           ‹
         </button>
-        <h1 className="page-title cal-title" aria-live="polite">
-          {month.getFullYear()}년 {month.getMonth() + 1}월
-        </h1>
+        <div className="cal-title-wrap">
+          <h1 className="page-title cal-title" aria-live="polite">
+            {month.getFullYear()}년 {month.getMonth() + 1}월
+          </h1>
+          {showToday && (
+            <button type="button" className="chip cal-today" onClick={goToday}>
+              오늘
+            </button>
+          )}
+        </div>
         <button type="button" className="cal-nav" aria-label="다음 달" onClick={() => goMonth(1)}>
           ›
         </button>
