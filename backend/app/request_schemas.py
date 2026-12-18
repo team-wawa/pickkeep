@@ -113,3 +113,60 @@ class ShareCheck(BaseModel):
         if not value:
             raise ValueError("닉네임을 입력해 주세요.")
         return value
+
+
+def _kst(value: Optional[DateTime]) -> Optional[DateTime]:
+    """시간대 없이 오면 한국 시간으로 본다 (GET /actions·PATCH 와 같은 규칙)."""
+    if value is not None and value.tzinfo is None:
+        value = value.replace(tzinfo=KST)
+    return value
+
+
+class AppointmentCreate(BaseModel):
+    """POST /appointments: 약속 1건 직접 등록. 예) {"title": "지민이랑 저녁", "datetime": "...", "area_tag": "성수"}"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    title: str = Field(min_length=1, max_length=200)
+    datetime: DateTime
+    all_day: bool = False
+    area_tag: Optional[str] = Field(default=None, max_length=50)  # 동네 (저장 장소 추천용)
+    location: Optional[str] = Field(default=None, max_length=300)
+
+    @field_validator("datetime")
+    @classmethod
+    def _assume_kst(cls, value):
+        return _kst(value)
+
+
+CaptureCategory = Literal["notice", "chat", "gifticon", "ticket", "place", "other"]
+
+
+class ManualActionCreate(BaseModel):
+    """직접 입력의 할 일 1개"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    title: str = Field(min_length=1, max_length=200)
+    action_type: ActionType = "other"
+    datetime: Optional[DateTime] = None
+    all_day: bool = False
+
+    @field_validator("datetime")
+    @classmethod
+    def _assume_kst(cls, value):
+        return _kst(value)
+
+
+class ManualCaptureCreate(BaseModel):
+    """POST /captures/manual: AI 분석이 실패한 캡처를 사람이 직접 정리해서 저장. 원본 1개 + 할 일 여러 개"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # 프론트가 보내지만 저장하지 않는다. 분석이 실패한 이미지는 서버에 올라가지 않아서,
+    # 받은 경로를 그대로 쓰면 남의 이미지를 가리킬 수 있다 (PRD 12.5)
+    image_path: Optional[str] = None
+    category: CaptureCategory = "other"
+    title: str = Field(min_length=1, max_length=200)
+    description: Optional[str] = Field(default=None, max_length=2000)
+    actions: list[ManualActionCreate] = Field(default_factory=list, max_length=20)
