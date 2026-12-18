@@ -17,6 +17,21 @@
   font-size: 26px;
   text-align: center;
 }
+/* 제목 + [오늘] 버튼. 화살표 사이 가운데에 같이 둔다 */
+.cal-title-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+}
+/* [오늘]: 제목 옆 작은 버튼 */
+.cal-today {
+  min-height: 30px;
+  padding: 0 10px;
+  font-size: 12px;
+  color: var(--c-primary-text);
+}
 /* 달 넘기는 화살표: 목업처럼 테두리 없이 화살표만 */
 .cal-nav {
   width: 44px;
