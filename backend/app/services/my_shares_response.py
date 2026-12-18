@@ -1,8 +1,10 @@
 """내가 공유 중인 공지 목록(GET /shares) 응답 모양. 프론트 api/shares.js 의 getMyShares() 가 읽는다."""
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from app.services.share_token import share_url
+
+KST = timezone(timedelta(hours=9))
 
 
 def _parse(value) -> datetime | None:
@@ -18,11 +20,23 @@ def _sort_key(action: dict):
     return (action.get("datetime") is None, action.get("datetime") or "")
 
 
+def _not_past(action: dict, now: datetime) -> bool:
+    """기한이 아직 안 지났는지.
+
+    종일 일정은 그날 0시로 저장되므로 시각이 아니라 한국 날짜로 비교한다 (오늘이 기한이면 아직 안 지남).
+    docs/ai-output-format.md 의 "종일 일정은 오늘 것을 지난 것으로 보지 않는다"와 같은 규칙.
+    """
+    when = _parse(action.get("datetime"))
+    if when is None:
+        return False
+    if action.get("all_day"):
+        return when.astimezone(KST).date() >= now.astimezone(KST).date()
+    return when >= now
+
+
 def next_action(actions: list[dict], now: datetime) -> dict | None:
     """다음 기한: 아직 안 한(todo) 행동 중 기한이 지나지 않은 가장 빠른 것. 없으면 None."""
-    upcoming = [
-        a for a in actions if a.get("status") != "done" and _parse(a.get("datetime")) and _parse(a["datetime"]) >= now
-    ]
+    upcoming = [a for a in actions if a.get("status") != "done" and _not_past(a, now)]
     if not upcoming:
         return None
     first = min(upcoming, key=lambda a: _parse(a["datetime"]))
