@@ -160,6 +160,11 @@ backend/
 │   │   ├── analyze.py     POST /analyze
 │   │   ├── actions.py     GET /actions (기간별 행동 목록, PRD 12.1), PATCH·DELETE /actions/{id}
 │   │   ├── captures.py    GET·PATCH·DELETE /captures/{id}, POST /captures/{id}/actions
+│   │   ├── shares.py      POST·GET /captures/{id}/share (공유 링크 만들기·현황판, PRD 12.2), GET /shares (12.4)
+│   │   ├── share_public.py  GET /share/{token}, POST /share/{token}/check (로그인 없이, PRD 12.3)
+│   │   ├── places.py      GET /places (저장 장소, PRD 12.5)
+│   │   ├── appointments.py  POST /appointments (약속 등록)
+│   │   ├── manual.py      POST /captures/manual (분석 실패 캡처 직접 입력)
 │   │   └── common.py      라우터 공용 (DB 설정 확인, DB 오류 → 500)
 │   └── services/
 │       ├── ai.py          AI 호출 + 후처리 (기본값, 날짜·계좌번호 검사, 재시도)
@@ -167,6 +172,12 @@ backend/
 │       ├── action_response.py  행동·원본 응답 모양 (프론트 toAction()·toActionDetail()·toCapture() 와 맞춤)
 │       ├── action_defaults.py  행동 추가·수정 때 비어 있는 알림 시점 기본값 채우기
 │       ├── capture_store.py    원본·행동 1건 조회·수정·삭제, 원본 이미지 주소
+│       ├── share_store.py      공유 링크 저장·조회, 완료 체크 목록
+│       ├── share_token.py      공유 링크 토큰·주소 만들기
+│       ├── share_response.py   공유 페이지 응답 모양 (숨길 항목 빼기, 계좌번호·링크 거르기)
+│       ├── my_shares_response.py  공유 중인 공지 목록 응답 모양 (다음 기한·완료 인원)
+│       ├── manual_store.py     저장 장소 조회, 직접 등록한 원본·행동 저장
+│       ├── manual_rows.py      약속·직접 입력 → DB 행 (manual, 알림 기본값)
 │       ├── date_range.py  기간 조회 from~to 읽기·검사
 │       ├── supabase_client.py  Supabase 연결 (저장·로그인 확인이 같이 씀)
 │       └── mock.py        키 없을 때 쓰는 예시 데이터
@@ -177,7 +188,17 @@ backend/
 │   ├── test_actions_query.py  행동 조회·응답 모양 테스트
 │   ├── test_actions_api.py    GET /actions 테스트
 │   ├── test_capture_store.py  원본·행동 조회·수정·삭제 조건 테스트
-│   └── test_capture_action_api.py  원본·행동 API 테스트
+│   ├── test_capture_action_api.py  원본·행동 API 테스트
+│   ├── test_share_token.py    공유 링크 토큰·주소 테스트
+│   ├── test_share_store.py    공유 링크 DB 조건 테스트
+│   ├── test_share_api.py      공유 링크 만들기·현황판 API 테스트
+│   ├── test_share_response.py 공유 페이지 응답 모양 테스트
+│   ├── test_share_public_api.py  공유 열람·완료 체크 API 테스트
+│   ├── test_my_shares_response.py  공유 중인 공지 목록 응답 모양 테스트
+│   ├── test_my_shares_api.py  GET /shares API 테스트
+│   ├── test_manual_store.py   저장 장소·직접 저장 DB 함수 테스트
+│   ├── test_manual_rows.py    약속·직접 입력 행 만들기 테스트
+│   └── test_manual_api.py     장소·약속·직접 입력 API 테스트
 └── requirements.txt
 
 frontend/

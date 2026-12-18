@@ -1,0 +1,40 @@
+.appt-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.appt-row .input {
+  min-width: 0;
+  width: 100%;
+}
+
+.appt-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.appt-error {
+  margin: 0;
+  color: var(--c-danger);
+}
+
+.appt-submit {
+  width: 100%;
+}
+
+.appt-submit:disabled {
+  opacity: 0.5;
+}
+
+.card.appt-place {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.appt-page .back-button {
+  align-self: flex-start;
+}
