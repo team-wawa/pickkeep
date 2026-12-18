@@ -25,3 +25,23 @@ SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip()
 SUPABASE_SECRET_KEY = os.getenv("SUPABASE_SECRET_KEY", "").strip()
 SUPABASE_BUCKET = "screenshots"
 USE_DB = bool(SUPABASE_URL and SUPABASE_SECRET_KEY)
+
+# 웹 푸시 (VAPID 키). 만들기: python scripts/make_vapid_keys.py
+VAPID_PUBLIC_KEY = os.getenv("VAPID_PUBLIC_KEY", "").strip()
+VAPID_PRIVATE_KEY = os.getenv("VAPID_PRIVATE_KEY", "").strip()
+VAPID_SUBJECT = os.getenv("VAPID_SUBJECT", "").strip()  # 예) mailto:team@example.com
+USE_PUSH = bool(VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY and VAPID_SUBJECT)
+
+# 프론트 주소 (알림을 누르면 열 화면 주소). 비어 있으면 FRONTEND_ORIGINS 의 첫 번째
+FRONTEND_URL = (os.getenv("FRONTEND_URL", "").strip() or FRONTEND_ORIGINS[0]).rstrip("/")
+
+# 이메일 알림 (웹 푸시를 못 받는 사람용). 비어 있으면 이메일은 건너뛴다
+SMTP_HOST = os.getenv("SMTP_HOST", "").strip()
+SMTP_PORT = int(os.getenv("SMTP_PORT", "587") or 587)
+SMTP_USER = os.getenv("SMTP_USER", "").strip()
+SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "").strip()
+SMTP_FROM = os.getenv("SMTP_FROM", "").strip()
+USE_EMAIL = bool(SMTP_HOST and SMTP_FROM)
+
+# pg_cron 이 POST /reminders/send 를 부를 때 보내는 비밀 값. 비어 있으면 발송 API 를 막는다
+REMINDER_SECRET = os.getenv("REMINDER_SECRET", "").strip()
