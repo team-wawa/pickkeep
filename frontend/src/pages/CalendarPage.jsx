@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import ActionSummaryCard from '../components/ActionSummaryCard'
 import { useActionsInRange } from '../hooks/useActionsInRange'
 import { COLOR_GROUPS, colorGroupOf } from '../utils/actionColors'
 import { addDays, isSameDay, startOfDay } from '../utils/date'
+import { paths } from '../routes'
 import './CalendarPage.css'
 
 // 캘린더 탭 = 한 달 보기 (US-21). 모양은 docs/design/screens/02-calendar.png
@@ -11,6 +13,7 @@ import './CalendarPage.css'
 //   신뢰도 표시는 결과 확인 화면·원본 상세에서만 한다
 // - 달력 아래에 색 범례 한 줄
 // - 날짜를 누르면 아래에 그날의 행동 카드 목록. 카드를 누르면 원본 상세
+// - [이 날 약속 추가]: 고른 날짜를 채운 채 약속 등록 화면을 연다 (US-22)
 // 날짜 없는 행동(visit)은 보관함에서 보므로 여기엔 표시하지 않는다
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 const MAX_DOTS = 3
@@ -106,7 +109,12 @@ export default function CalendarPage() {
       </section>
 
       <section className="stack">
-        <h2 className="section-title">{dayTitle(selected)}</h2>
+        <div className="cal-day-head">
+          <h2 className="section-title">{dayTitle(selected)}</h2>
+          <Link className="chip" to={`${paths.appointmentNew}?date=${dateParam(selected)}`}>
+            이 날 약속 추가
+          </Link>
+        </div>
 
         {loading && <div className="empty">불러오는 중…</div>}
 
@@ -203,6 +211,12 @@ function monthCells(month) {
 function dayKey(date) {
   const d = new Date(date)
   return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
+}
+
+// 약속 등록 화면에 넘기는 날짜 'YYYY-MM-DD' (기기 시간대 기준)
+function dateParam(date) {
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
 // "12월 2일 (수)"
