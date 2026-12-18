@@ -7,7 +7,9 @@ import { addDays, isSameDay, startOfDay } from '../utils/date'
 import { paths } from '../routes'
 import './CalendarPage.css'
 
-// 캘린더 탭 = 한 달 보기 (US-21). 모양은 docs/design/screens/02-calendar.png
+// 캘린더 탭 (US-21, US-22). 월 보기 모양은 docs/design/screens/02-calendar.png
+// - [월] [주] [목록] 보기 전환. 주 보기는 고른 날짜가 있는 주(일~토)를 날마다 시간순으로,
+//   목록 보기는 보고 있는 달에서 일정이 있는 날만 날짜순으로 보여준다
 // - 헤더: ‹ 2026년 12월 [오늘] ›. [오늘]은 다른 달이나 다른 날짜를 보고 있을 때만 보인다
 // - 월 그리드: 행동이 있는 날짜에 종류별 색 점 (다른 종류만 최대 3개, 시간 순. 완료한 행동은 회색)
 //   신뢰도 표시는 결과 확인 화면·원본 상세에서만 한다
@@ -18,18 +20,30 @@ import './CalendarPage.css'
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 const MAX_DOTS = 3
 
+// 보기 전환 (US-22). 고른 날짜는 세 보기가 같이 쓴다
+const VIEWS = [
+  { key: 'month', label: '월' },
+  { key: 'week', label: '주' },
+  { key: 'list', label: '목록' },
+]
+
 export default function CalendarPage() {
   const now = useNow()
   const today = startOfDay(now)
+  const [view, setView] = useState('month')
   const [month, setMonth] = useState(() => firstOfMonth(new Date()))
   const [selected, setSelected] = useState(() => startOfDay(new Date()))
 
   const cells = useMemo(() => monthCells(month), [month])
-  const from = firstOfMonth(month)
-  const to = new Date(month.getFullYear(), month.getMonth() + 1, 1)
+  const week = useMemo(() => weekDays(selected), [selected])
+  // 불러올 기간: 주 보기는 고른 날짜가 있는 주(일~토), 월·목록 보기는 보고 있는 달
+  const from = view === 'week' ? week[0] : firstOfMonth(month)
+  const to =
+    view === 'week' ? addDays(week[0], 7) : new Date(month.getFullYear(), month.getMonth() + 1, 1)
   const { actions, loading, error, reload } = useActionsInRange(from, to)
 
-  // 날짜별로 묶기 (시간 순). 불러오는 동안에는 이전 달 점이 남지 않게 비운다
+  // 날짜별로 묶기 (시간 순). 불러오는 동안에는 이전 기간 일정이 남지 않게 비운다
+  // 시간 순으로 넣으므로 Map의 날짜 순서도 날짜순이다
   const byDay = useMemo(() => {
     const map = new Map()
     if (loading) return map
@@ -42,7 +56,17 @@ export default function CalendarPage() {
   }, [actions, loading])
 
   const items = byDay.get(dayKey(selected)) || []
-  function goMonth(delta) {
+  // 목록 보기: 일정이 있는 날만
+  const listDays = [...byDay.values()].map((list) => startOfDay(list[0].datetime))
+
+  // ‹ › : 주 보기는 한 주씩, 월·목록 보기는 한 달씩
+  function move(delta) {
+    if (view === 'week') {
+      const next = addDays(selected, delta * 7)
+      setSelected(next)
+      setMonth(firstOfMonth(next))
+      return
+    }
     const next = new Date(month.getFullYear(), month.getMonth() + delta, 1)
     setMonth(next)
     setSelected(isSameMonth(next, today) ? today : next)
@@ -52,16 +76,41 @@ export default function CalendarPage() {
     setSelected(today)
   }
   const showToday = !isSameMonth(month, today) || !isSameDay(selected, today)
+  const unit = view === 'week' ? '주' : '달'
+  const title =
+    view === 'week'
+      ? `${monthDay(week[0])} ~ ${monthDay(week[6])}`
+      : `${month.getFullYear()}년 ${month.getMonth() + 1}월`
+
+  const status = (
+    <>
+      {loading && <div className="empty">불러오는 중…</div>}
+      {error && (
+        <div className="empty stack">
+          <span>일정을 불러오지 못했어요</span>
+          <button type="button" className="chip cal-retry" onClick={reload}>
+            다시 시도
+          </button>
+        </div>
+      )}
+    </>
+  )
+  const ready = !loading && !error
 
   return (
     <div className="cal-page">
       <header className="cal-head">
-        <button type="button" className="cal-nav" aria-label="이전 달" onClick={() => goMonth(-1)}>
+        <button
+          type="button"
+          className="cal-nav"
+          aria-label={`이전 ${unit}`}
+          onClick={() => move(-1)}
+        >
           ‹
         </button>
         <div className="cal-title-wrap">
           <h1 className="page-title cal-title" aria-live="polite">
-            {month.getFullYear()}년 {month.getMonth() + 1}월
+            {title}
           </h1>
           {showToday && (
             <button type="button" className="chip cal-today" onClick={goToday}>
@@ -69,70 +118,133 @@ export default function CalendarPage() {
             </button>
           )}
         </div>
-        <button type="button" className="cal-nav" aria-label="다음 달" onClick={() => goMonth(1)}>
+        <button
+          type="button"
+          className="cal-nav"
+          aria-label={`다음 ${unit}`}
+          onClick={() => move(1)}
+        >
           ›
         </button>
       </header>
 
-      <section className="card cal-grid-card" aria-label="월 달력">
-        <div className="cal-grid cal-weekdays" aria-hidden="true">
-          {WEEKDAYS.map((w, i) => (
-            <span key={w} className={i === 0 ? 'is-sun' : ''}>
-              {w}
-            </span>
-          ))}
-        </div>
-        <div className="cal-grid">
-          {cells.map((date, i) =>
-            date ? (
-              <DayCell
-                key={i}
+      <div className="cal-views" role="group" aria-label="보기 전환">
+        {VIEWS.map((v) => (
+          <button
+            key={v.key}
+            type="button"
+            className="chip"
+            aria-pressed={view === v.key}
+            onClick={() => {
+              setView(v.key)
+              setMonth(firstOfMonth(selected))
+            }}
+          >
+            {v.label}
+          </button>
+        ))}
+      </div>
+
+      {view === 'month' && (
+        <>
+          <section className="card cal-grid-card" aria-label="월 달력">
+            <div className="cal-grid cal-weekdays" aria-hidden="true">
+              {WEEKDAYS.map((w, i) => (
+                <span key={w} className={i === 0 ? 'is-sun' : ''}>
+                  {w}
+                </span>
+              ))}
+            </div>
+            <div className="cal-grid">
+              {cells.map((date, i) =>
+                date ? (
+                  <DayCell
+                    key={i}
+                    date={date}
+                    list={byDay.get(dayKey(date)) || []}
+                    isToday={isSameDay(date, today)}
+                    isSelected={isSameDay(date, selected)}
+                    onSelect={() => setSelected(date)}
+                  />
+                ) : (
+                  <span key={i} />
+                ),
+              )}
+            </div>
+            <ul className="cal-legend" aria-label="점 색 설명">
+              {COLOR_GROUPS.map((group) => (
+                <li key={group.key}>
+                  <span className="cal-dot" data-kind={group.key} aria-hidden="true" />
+                  {group.label}
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section className="stack">
+            <div className="cal-day-head">
+              <h2 className="section-title">{dayTitle(selected)}</h2>
+              <Link className="chip" to={`${paths.appointmentNew}?date=${dateParam(selected)}`}>
+                이 날 약속 추가
+              </Link>
+            </div>
+            {status}
+            {ready && items.length === 0 && <div className="empty">일정이 없어요</div>}
+            {ready && items.map((a) => <ActionSummaryCard key={a.id} action={a} now={now} />)}
+          </section>
+        </>
+      )}
+
+      {view === 'week' && (
+        <div className="stack cal-days">
+          {status}
+          {ready &&
+            week.map((date) => (
+              <DaySection
+                key={date.getTime()}
                 date={date}
                 list={byDay.get(dayKey(date)) || []}
                 isToday={isSameDay(date, today)}
-                isSelected={isSameDay(date, selected)}
-                onSelect={() => setSelected(date)}
+                now={now}
               />
-            ) : (
-              <span key={i} />
-            ),
-          )}
+            ))}
         </div>
-        <ul className="cal-legend" aria-label="점 색 설명">
-          {COLOR_GROUPS.map((group) => (
-            <li key={group.key}>
-              <span className="cal-dot" data-kind={group.key} aria-hidden="true" />
-              {group.label}
-            </li>
-          ))}
-        </ul>
-      </section>
+      )}
 
-      <section className="stack">
-        <div className="cal-day-head">
-          <h2 className="section-title">{dayTitle(selected)}</h2>
-          <Link className="chip" to={`${paths.appointmentNew}?date=${dateParam(selected)}`}>
-            이 날 약속 추가
-          </Link>
+      {view === 'list' && (
+        <div className="stack cal-days">
+          {status}
+          {ready && listDays.length === 0 && <div className="empty">이번 달 일정이 없어요</div>}
+          {ready &&
+            listDays.map((date) => (
+              <DaySection
+                key={date.getTime()}
+                date={date}
+                list={byDay.get(dayKey(date))}
+                isToday={isSameDay(date, today)}
+                now={now}
+              />
+            ))}
         </div>
-
-        {loading && <div className="empty">불러오는 중…</div>}
-
-        {error && (
-          <div className="empty stack">
-            <span>일정을 불러오지 못했어요</span>
-            <button type="button" className="chip cal-retry" onClick={reload}>
-              다시 시도
-            </button>
-          </div>
-        )}
-
-        {!loading && !error && items.length === 0 && <div className="empty">일정이 없어요</div>}
-        {!loading &&
-          !error &&
-          items.map((a) => <ActionSummaryCard key={a.id} action={a} now={now} />)}
-      </section>
+      )}
     </div>
+  )
+}
+
+// 주·목록 보기의 하루 묶음: 날짜 제목 + 그날 행동 카드 (없으면 "일정 없음")
+function DaySection({ date, list, isToday, now }) {
+  return (
+    <section className="cal-day-section">
+      <h2 className={isToday ? 'section-title is-today' : 'section-title'}>
+        {dayTitle(date)}
+        {isToday && ' · 오늘'}
+      </h2>
+      {list.length === 0 ? (
+        <p className="muted cal-none">일정 없음</p>
+      ) : (
+        list.map((a) => <ActionSummaryCard key={a.id} action={a} now={now} />)
+      )}
+    </section>
   )
 }
 
@@ -211,6 +323,17 @@ function monthCells(month) {
 function dayKey(date) {
   const d = new Date(date)
   return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
+}
+
+// 고른 날짜가 있는 주의 7일 (일요일부터, 월 그리드와 같은 순서)
+function weekDays(date) {
+  const sunday = addDays(startOfDay(date), -date.getDay())
+  return Array.from({ length: 7 }, (_, i) => addDays(sunday, i))
+}
+
+// "12/13"
+function monthDay(date) {
+  return `${date.getMonth() + 1}/${date.getDate()}`
 }
 
 // 약속 등록 화면에 넘기는 날짜 'YYYY-MM-DD' (기기 시간대 기준)
