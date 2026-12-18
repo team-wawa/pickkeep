@@ -553,7 +553,7 @@ users (Supabase 익명 로그인)
 | **`PATCH /captures/{id}` (추가)**          | 로그인 토큰  | 원본 제목·설명 수정                                                                           | `captures`                                      | 서윤 · 소은                                          |
 | **`DELETE /captures/{id}` (추가)**         | 로그인 토큰  | 원본 삭제 (행동·알림·공유 링크·체크 기록도 함께)                                              | `captures`, `actions`, `shares`, `share_checks` | 서윤 · 소은                                          |
 | `POST /appointments`                       | 로그인 토큰  | 약속 등록                                                                                     | `captures`(`manual`) + `actions`(`appointment`) | 서윤 · 소은                                          |
-| **`POST /captures/manual` (추가)**         | 로그인 토큰  | 분석 실패한 캡처를 직접 입력해 저장 (원본 1개 + 행동 여러 개, 12.4 참고)                      | `captures`(`image`) + `actions`                 | 서윤 · 소은                                          |
+| **`POST /captures/manual` (추가)**         | 로그인 토큰  | 분석 실패한 캡처를 직접 입력해 저장 (원본 1개 + 행동 여러 개, 12.5 참고)                      | `captures`(`image`) + `actions`                 | 서윤 · 소은                                          |
 | `GET /places?area_tag`                     | 로그인 토큰  | 동네별 저장 장소 / 장소 추천                                                                  | `captures`(`place`, `area_tag`)                 | 서윤 · 소은                                          |
 | `POST /captures/{id}/share`                | 로그인 토큰  | 공유 링크 생성                                                                                | `shares`                                        | 서윤 · 소은                                          |
 | `GET /captures/{id}/share`                 | 로그인 토큰  | 현황판 (행동별 완료 인원·닉네임 목록)                                                         | `shares`, `share_checks`                        | 서윤 · 소은                                          |
@@ -726,52 +726,6 @@ POST /share/{token}/check
 | 422  | 닉네임이 비었거나 20자 초과, `action_id`가 uuid가 아님, 모르는 칸이 있음 |
 | 500  | DB 조회·저장 실패                                                        |
 | 503  | 서버에 Supabase 설정이 없음                                              |
-
-### 12.4 `POST /captures/manual` 직접 입력 저장 (프론트 기대 모양, #50)
-
-AI 분석이 실패한 캡처(또는 캡처 없이)를 사용자가 직접 적어 저장한다. 원본 1개와 행동 여러 개를 한 번에 저장한다. 프론트에서는 `src/api/manual.js`의 `saveManualCapture()`가 부른다.
-
-**요청**
-
-```
-POST /captures/manual
-Authorization: Bearer <익명 로그인 토큰>
-```
-
-```json
-{
-  "image_path": "uploads/abc.png",
-  "category": "notice",
-  "title": "겨울 캠프 참가자 모집",
-  "description": "참가비 입금 후 단톡방에 알리기",
-  "actions": [
-    {
-      "title": "참가비 입금하기",
-      "action_type": "payment",
-      "datetime": "2026-12-12T14:59:00.000Z",
-      "all_day": true
-    }
-  ]
-}
-```
-
-| 값                 | 설명                                                                                                          |
-| ------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `image_path`       | 분석에 실패한 캡처의 Storage 경로. 캡처 없이 직접 입력하면 `null`                                             |
-| `category`         | `notice` / `chat` / `gifticon` / `ticket` / `place` / `other`                                                 |
-| `title`            | 필수                                                                                                          |
-| `description`      | 비어 있을 수 있다 (`captures.summary`에 저장)                                                                 |
-| `actions`          | 비어 있을 수 있다                                                                                             |
-| `action_type`      | `submission` / `payment` / `refund` / `ticketing` / `event` / `appointment` / `expiry` / `other`              |
-| `datetime`         | ISO 8601. 날짜를 안 적은 행동은 `null`                                                                        |
-| `all_day`          | 시각을 안 적으면 `true`                                                                                       |
-
-**응답 (200)**: 저장된 원본 1건 (`id` 포함). 행동 목록은 `GET /captures/{id}`에서 읽는다
-
-- `captures.input_type`은 `image`(`image_path`가 있을 때) 또는 `manual`(없을 때)로 저장한다
-- `captures.ai_raw`는 비워 둔다. `actions.confidence`는 `high`로 저장하고 `edited_by_user`는 `true`로 저장한다
-
-**오류**: 400(`title` 없음·형식 오류), 401(로그인 토큰 없음·틀림), 500(DB 저장 실패)
 
 ## 13. AI 설계
 
