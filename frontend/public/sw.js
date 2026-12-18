@@ -42,7 +42,8 @@ self.addEventListener('notificationclick', (event) => {
       const same = windows.find((w) => new URL(w.url).origin === new URL(url).origin)
       if (same) {
         await same.focus()
-        return same.navigate(url)
+        // 서비스 워커가 관리하지 않는 창이면 navigate 가 실패한다 → 새 창으로 연다
+        return same.navigate(url).catch(() => self.clients.openWindow(url))
       }
       return self.clients.openWindow(url)
     })(),
