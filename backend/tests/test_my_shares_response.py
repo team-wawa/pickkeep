@@ -39,6 +39,27 @@ class NextActionTest(unittest.TestCase):
         ]
         self.assertEqual(next_action(actions, NOW)["id"], "kst")
 
+    def test_오늘이_기한인_종일_일정은_아직_안_지났다(self):
+        # NOW = 12/17 14:00 (한국 시간). 종일 일정은 그날 0시(한국 시간)로 저장된다
+        today = action("today", "2026-12-16T15:00:00+00:00", all_day=True)  # = 12/17 00:00 KST
+        self.assertEqual(next_action([today], NOW)["id"], "today")
+
+    def test_어제가_기한인_종일_일정은_지났다(self):
+        yesterday = action("yesterday", "2026-12-15T15:00:00+00:00", all_day=True)  # = 12/16 00:00 KST
+        self.assertIsNone(next_action([yesterday], NOW))
+
+    def test_종일이_아니면_시각으로_비교(self):
+        # 오늘 13:00(한국 시간)은 이미 지남
+        past = action("past-today", "2026-12-17T04:00:00+00:00")
+        self.assertIsNone(next_action([past], NOW))
+
+    def test_오늘_종일_일정이_내일_일정보다_먼저(self):
+        actions = [
+            action("tomorrow", "2026-12-18T01:00:00+00:00"),
+            action("today", "2026-12-16T15:00:00+00:00", all_day=True),
+        ]
+        self.assertEqual(next_action(actions, NOW)["id"], "today")
+
     def test_남은_게_없으면_None(self):
         self.assertIsNone(next_action([action("past", "2026-12-01T00:00:00+00:00")], NOW))
         self.assertIsNone(next_action([], NOW))
