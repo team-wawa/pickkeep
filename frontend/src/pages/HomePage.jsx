@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import ActionSummaryCard from '../components/ActionSummaryCard'
+import PushBanner from '../components/PushBanner'
 import { getMyShares } from '../api/shares'
 import { useActionsInRange } from '../hooks/useActionsInRange'
 import { paths } from '../routes'
@@ -19,6 +20,7 @@ import './HomePage.css'
 const DAY_COUNT = 8 // 오늘 + 7일
 
 // 홈 = 대시보드 (US-19). 모양은 docs/design/screens/01-home.png
+// - 맨 위: 알림이 꺼져 있으면 알림 켜기 안내 (US-09, PushBanner)
 // - 오늘: 오늘부터 7일 뒤까지 하루씩 넘겨 보기 (‹ › 버튼, 옆으로 밀기)
 // - 이번 주 일정: 월~일 (접기·펼치기)
 // - 7일 안에 만료되는 쿠폰: expiry 행동
@@ -49,6 +51,8 @@ export default function HomePage() {
         <div className="muted">{formatNow(now)}</div>
         <h1 className="page-title">이번 주 챙길 것</h1>
       </header>
+
+      <PushBanner />
 
       {loading && <div className="empty">불러오는 중…</div>}
 
