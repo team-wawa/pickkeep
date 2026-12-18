@@ -1,0 +1,55 @@
+.share-page {
+  gap: 12px;
+}
+
+.share-page p {
+  margin: 0;
+}
+
+.share-page .page-title {
+  font-size: 20px;
+}
+
+.share-page .share-summary {
+  margin: 4px 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.share-label {
+  line-height: 1.3;
+  font-size: 14px;
+  color: var(--c-text-sub);
+}
+
+.share-notice {
+  margin: 0;
+  font-size: 13px;
+  color: var(--c-danger);
+}
+
+.share-action-title {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.3;
+  font-weight: 700;
+}
+
+.share-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.share-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 30px;
+  font-size: 15px;
+}
+
+.share-check input {
+  margin: 0;
+  accent-color: var(--c-primary);
+}
