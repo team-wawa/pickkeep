@@ -87,8 +87,8 @@ export default function CapturePage() {
         onSave={(v) => saveField('summary', v)}
       />
 
-      {capture.warnings.map((w) => (
-        <div key={w} className="capture-warning">
+      {capture.warnings.map((w, i) => (
+        <div key={i} className="capture-warning">
           주의: {w}
         </div>
       ))}
