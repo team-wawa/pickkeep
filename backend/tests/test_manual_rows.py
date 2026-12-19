@@ -93,9 +93,14 @@ class ManualCaptureRowsTest(unittest.TestCase):
         _, actions = manual_capture_rows(body, "user-1")
         self.assertEqual((actions[0]["location"], actions[0]["quick_actions"]), ("스타벅스", quick))
 
+    def test_공지는_보낸_곳을_저장(self):
+        capture, _ = manual_capture_rows({**self.BODY, "organizer": "컴퓨터공학과 학생회"}, "user-1")
+        self.assertEqual(capture["organizer"], "컴퓨터공학과 학생회")
+
     def test_동네·실행_버튼이_없으면_빈값(self):
         capture, actions = manual_capture_rows(self.BODY, "user-1")
         self.assertIsNone(capture["area_tag"])
+        self.assertIsNone(capture["organizer"])
         self.assertEqual(actions[0]["quick_actions"], [])
 
     def test_할_일이_없어도_원본은_만든다(self):

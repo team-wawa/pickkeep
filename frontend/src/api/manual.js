@@ -3,7 +3,7 @@
 import { apiFetch } from './client'
 
 // 원본 1개 + 행동 여러 개를 한 번에 저장한다.
-// areaTag: 동네 (장소). 없으면 null
+// organizer: 보낸 곳 (공지), areaTag: 동네 (장소). 없으면 null
 // todos: [{ title, actionType, date: 'YYYY-MM-DD' | '', time: 'HH:MM' | '', allDay,
 //           location?: 장소 위치·기프티콘 사용처, quickActions?: [{ type, label, value }] }]
 export async function saveManualCapture({
@@ -11,6 +11,7 @@ export async function saveManualCapture({
   category,
   title,
   description,
+  organizer = null,
   areaTag = null,
   todos,
 }) {
@@ -22,6 +23,7 @@ export async function saveManualCapture({
       category,
       title,
       description,
+      organizer,
       area_tag: areaTag,
       actions: todos.map((t) => ({
         title: t.title,

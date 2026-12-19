@@ -129,6 +129,10 @@ class ManualCaptureTest(ManualApiTestBase):
         self.assertEqual([a["title"] for a in res.json()["actions"]], ["참가비 입금", "준비물 챙기기"])
         self.assertEqual((capture["category"], capture["summary"]), ("notice", "참가 신청과 입금 안내"))
 
+    def test_공지는_보낸_곳과_같이_저장(self):
+        self.client.post("/captures/manual", json={**self.BODY, "organizer": "컴퓨터공학과 학생회"})
+        self.assertEqual(self.store.saved[0][0]["organizer"], "컴퓨터공학과 학생회")
+
     def test_보낸_image_path는_저장하지_않는다(self):
         self.client.post("/captures/manual", json=self.BODY)
         self.assertNotIn("image_path", self.store.saved[0][0])
@@ -172,6 +176,7 @@ class ManualCaptureTest(ManualApiTestBase):
     def test_잘못된_요청은_422(self):
         cases = [
             {**self.BODY, "area_tag": "가" * 51},
+            {**self.BODY, "organizer": "가" * 101},
             {**self.BODY, "actions": [{"title": "x", "quick_actions": [{"type": "sms", "label": "a", "value": "b"}]}]},
             {**self.BODY, "category": "news"},
             {**self.BODY, "title": ""},
