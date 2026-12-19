@@ -297,3 +297,16 @@
   margin-bottom: -4px;
   transform: rotate(225deg);
 }
+
+/* ---------- 입력 화면 머리 (FormHeader) ---------- */
+.form-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.form-header-title {
+  font-weight: 700;
+}
+.form-header-space {
+  width: 44px;
+}

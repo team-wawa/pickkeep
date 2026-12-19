@@ -1,0 +1,56 @@
+/* 행동 수정·추가 입력 칸 */
+.action-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.action-form-row {
+  display: flex;
+  gap: 10px;
+}
+.action-form-row .field {
+  flex: 1;
+}
+.action-form-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  font-size: 14px;
+}
+.action-form-lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.input.action-form-num {
+  width: 60px;
+  text-align: center;
+}
+.action-form-preview {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--c-primary-text);
+}
+.action-form-preview.is-bad {
+  color: var(--c-danger);
+}
+.action-form-reset {
+  align-self: flex-start;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--c-primary);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.action-form-info {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--c-primary-soft);
+  color: var(--c-primary-text);
+  font-size: 13px;
+}

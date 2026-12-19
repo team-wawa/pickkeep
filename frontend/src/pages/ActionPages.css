@@ -1,0 +1,27 @@
+/* 행동 수정·추가 화면 */
+.action-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.action-page-small {
+  font-size: 13px;
+}
+.action-page-delete {
+  background: transparent;
+  color: var(--c-danger);
+}
+.action-page-confirm {
+  border-color: #f0b4ae;
+}
+.action-page-buttons {
+  display: flex;
+  gap: 8px;
+}
+.action-page-buttons .btn {
+  flex: 1;
+}
+.action-page-delete-confirm {
+  background: #c4321f;
+  color: #fff;
+}

@@ -82,7 +82,7 @@ export default function ActionCard({ action, share, onChange }) {
           />
           {action.type === 'expiry' ? '사용 완료' : '완료'}
         </label>
-        <Link to={paths.actionEdit(action.id)} className="action-edit">
+        <Link to={paths.actionEdit(action.id)} state={{ action }} className="action-edit">
           수정
         </Link>
       </div>
