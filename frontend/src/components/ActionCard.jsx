@@ -153,6 +153,8 @@ function QuickActions({ action }) {
 
 function QuickButton({ quick, actionId, onCopy }) {
   if (quick.type === 'link') {
+    // http(s) 주소만 버튼으로 (javascript: 같은 주소는 열지 않는다)
+    if (!/^https?:\/\//i.test(quick.value)) return null
     return (
       <a className="chip" href={quick.value} target="_blank" rel="noreferrer">
         {quick.label}
