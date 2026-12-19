@@ -768,10 +768,23 @@ Authorization: Bearer <익명 로그인 토큰>
 **저장 장소**: `GET /places` (선택: `?area_tag=성수`)
 
 ```json
-[{ "id": "uuid", "title": "성수 카페", "summary": "", "area_tag": "성수", "created_at": "2026-12-16T10:00:00+00:00" }]
+[
+  {
+    "id": "uuid",
+    "title": "성수 카페",
+    "summary": "",
+    "area_tag": "성수동",
+    "area_key": "성수",
+    "location": "서울 성동구 연무장길 1",
+    "created_at": "2026-12-16T10:00:00+00:00"
+  }
+]
 ```
 
 - 내가 저장한 장소 캡처(`category = place`), 최근 것부터. 동네별로 묶는 건 화면에서
+- `location`: 주소. 원본이 아니라 방문(`visit`) 행동의 `location`에서 가져온다. 없으면 `null` (#124)
+- `area_key`: 비교용 동네. 공백을 없애고 끝의 '역'·'동'을 뗀다 ("성수동"·"성수역" → "성수", "명동"은 그대로). `?area_tag=`도 이 값으로 비교한다 (#124)
+- 지금은 **동네 이름 단위**로 추천한다. 좌표(주소 → 위도·경도)로 실제 거리를 계산하는 "주변 추천"은 향후 계획
 
 **약속 등록**: `POST /appointments`
 

@@ -48,10 +48,11 @@ class ManualStoreTest(unittest.TestCase):
         self.assertIn(("captures", "order", "created_at"), self.log)
         self.assertFalse(any(c[1:3] == ("eq", "area_tag") for c in self.log))
 
-    def test_동네를_주면_그_동네만(self):
+    def test_주소를_보려고_행동의_location도_가져온다(self):
         with patch.object(manual_store, "get_client", lambda: self.client()):
-            manual_store.list_places("user-1", "성수")
-        self.assertIn(("captures", "eq", "area_tag", "성수"), self.log)
+            manual_store.list_places("user-1")
+        select = next(c[2] for c in self.log if c[1] == "select")
+        self.assertIn("actions(action_type, location)", select)
 
     def test_원본과_행동을_같이_저장(self):
         capture = {"id": "c1", "title": "약속"}
