@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import BackButton from '../components/BackButton'
 import { useGoBack } from '../hooks/useGoBack'
 import { useUploads } from '../hooks/uploadsContext'
@@ -38,25 +38,36 @@ const ACTION_TYPES = [
 ]
 
 let nextId = 1
-const newTodo = () => ({
+const newTodo = (date = '') => ({
   id: nextId++,
   title: '',
   actionType: 'submission',
-  date: '',
+  date,
   time: '',
   allDay: false,
 })
+
+// 주소로 받은 날짜가 실제 있는 날짜면 그대로, 아니면 빈칸 (2026-02-30 같은 값은 버린다)
+function validDate(param) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(param ?? '')) return ''
+  const [y, m, d] = param.split('-').map(Number)
+  const date = new Date(y, m - 1, d)
+  const ok = date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d
+  return ok ? param : ''
+}
 
 // 서버가 받는 할 일 개수 상한 (PRD 12.5 POST /captures/manual)
 const MAX_TODOS = 20
 export default function ManualEntryPage() {
   const { state } = useLocation()
+  // 캘린더 [이 날 할 일 추가]: 주소의 ?date=YYYY-MM-DD 로 첫 할 일의 날짜를 채운다
+  const [searchParams] = useSearchParams()
   const goBack = useGoBack(paths.add)
   const { markManualSaved } = useUploads()
   const [category, setCategory] = useState('notice')
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
-  const [todos, setTodos] = useState(() => [newTodo()])
+  const [todos, setTodos] = useState(() => [newTodo(validDate(searchParams.get('date')))])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 

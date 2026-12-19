@@ -197,3 +197,11 @@
   margin: 0;
   font-size: 13px;
 }
+
+/* 날짜 제목 옆 추가 버튼 두 개 */
+.cal-day-add {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
