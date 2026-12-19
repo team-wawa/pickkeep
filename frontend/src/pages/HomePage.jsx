@@ -117,8 +117,6 @@ function DaySlider({ actions, today, now }) {
 
   return (
     <section className="stack">
-      <h2 className="section-title">오늘</h2>
-
       <div className="home-week" role="group" aria-label="날짜 고르기">
         {days.map((d, i) => {
           const n = actions.filter((a) => a.datetime && isSameDay(a.datetime, d)).length
