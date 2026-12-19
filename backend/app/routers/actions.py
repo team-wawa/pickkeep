@@ -40,7 +40,9 @@ def list_actions(
     try:
         rows = list_actions_in_range(user_id, start, end)
     except Exception as e:
-        raise HTTPException(500, f"일정을 불러오지 못했어요: {e}")
+        # DB 에러 원문은 로그에만 남기고 화면에는 짧은 안내만 (#116)
+        print(f"[일정 조회 오류] {e}")
+        raise HTTPException(500, "일정을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.")
     return [to_action_response(row) for row in rows]
 
 
