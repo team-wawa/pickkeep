@@ -418,7 +418,7 @@ export default function ManualEntryPage() {
               className="input"
               value={place.location}
               onChange={(e) => setPlace((p) => ({ ...p, location: e.target.value }))}
-              placeholder="예: 성수동1가 12-3 · 적으면 [주소로 보기]가 생겨요"
+              placeholder="예: 성수동1가 12-3 · 적으면 지도를 주소로 찾아요"
               maxLength={300}
             />
           </label>
