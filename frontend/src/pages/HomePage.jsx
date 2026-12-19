@@ -4,6 +4,7 @@ import ActionSummaryCard from '../components/ActionSummaryCard'
 import PushBanner from '../components/PushBanner'
 import { getMyShares } from '../api/shares'
 import { useActionsInRange } from '../hooks/useActionsInRange'
+import { isCoupon } from '../utils/coupon'
 import { paths } from '../routes'
 import {
   addDays,
@@ -24,7 +25,7 @@ const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 // - 맨 위: 알림이 꺼져 있으면 알림 켜기 안내 (US-09, PushBanner)
 // - 오늘: 오늘부터 7일 뒤까지 요일 줄에서 날짜를 골라 그날 일정 보기 (옆으로 밀어도 넘어감, 일정 있는 날은 점)
 // - 이번 주 일정: 월~일 (접기·펼치기, 처음엔 접힌 채로 시작)
-// - 7일 안에 만료되는 쿠폰: expiry 행동
+// - 7일 안에 만료되는 쿠폰: 기프티콘 원본의 expiry 행동 (utils/coupon.js)
 // - 공유 중인 공지: 다음 기한과 완료 인원
 // 카드가 없는 칸은 "…없어요"로 알려 준다. 모든 목록은 시간 순. 지난 일정은 회색, 완료한 일정은 파란색
 // 카드를 누르면 원본 상세
@@ -41,7 +42,7 @@ export default function HomePage() {
   const weekActions = sorted.filter((a) => inRange(a.datetime, weekStart, weekEnd))
   const coupons = sorted.filter(
     (a) =>
-      a.type === 'expiry' &&
+      isCoupon(a) &&
       a.status !== 'done' &&
       inRange(a.datetime, today, addDays(today, DAY_COUNT)),
   )
