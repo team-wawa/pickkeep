@@ -21,5 +21,6 @@ export async function apiFetch(path, options = {}) {
     const body = await res.json().catch(() => ({}))
     throw new Error(body.detail || `서버 오류 (${res.status})`)
   }
+  if (res.status === 204) return null // 응답 본문이 없음 (삭제 등)
   return res.json()
 }
