@@ -114,7 +114,8 @@ function whenText(action) {
   return text
 }
 
-// 실행 버튼: AI가 뽑은 quick_actions + 캘린더에 추가 + (장소가 있으면) 지도에서 보기
+// 실행 버튼: AI가 뽑은 quick_actions + (장소가 있으면) 지도에서 보기
+// 캘린더에 추가는 P1이라 아직 넣지 않음
 function QuickActions({ action, imageUrl }) {
   const [notice, setNotice] = useState('')
 
@@ -133,14 +134,6 @@ function QuickActions({ action, imageUrl }) {
         {action.quickActions.map((q, i) => (
           <QuickButton key={i} quick={q} action={action} imageUrl={imageUrl} onCopy={copy} />
         ))}
-        {/* 캘린더에 추가: P1. 지금은 버튼만 */}
-        <button
-          type="button"
-          className="chip"
-          onClick={() => setNotice('캘린더 추가는 준비 중이에요')}
-        >
-          캘린더에 추가
-        </button>
         {action.location && (
           <a
             className="chip"
@@ -159,6 +152,8 @@ function QuickActions({ action, imageUrl }) {
 
 function QuickButton({ quick, action, imageUrl, onCopy }) {
   if (quick.type === 'link') {
+    // http(s) 주소만 버튼으로 (javascript: 같은 주소는 열지 않는다)
+    if (!/^https?:\/\//i.test(quick.value)) return null
     return (
       <a className="chip" href={quick.value} target="_blank" rel="noreferrer">
         {quick.label}
@@ -222,6 +217,13 @@ function CapacityRow({ action, saving, onSave }) {
   )
 }
 
+// 참여 가능 인원 입력값 → 1 이상의 정수 / 빈칸이면 null(제한 없음) / 그 밖은 undefined(저장 안 함)
+function toCapacity(text) {
+  if (String(text).trim() === '') return null
+  const n = Number(text)
+  return Number.isInteger(n) && n >= 1 ? n : undefined
+}
+
 const SHOW_NAMES = 3 // 이름은 3명까지 보여 주고 나머지는 "외 N명"
 
 // 공유 중일 때: 완료한 사람, 참여 가능 인원, 안 한 사람
@@ -236,7 +238,8 @@ function ShareProgress({ action, share, saving, onCapacity }) {
       : `완료 ${doneNames.length}명`
 
   function saveCapacity() {
-    const value = capacity === '' ? null : Number(capacity)
+    const value = toCapacity(capacity)
+    if (value === undefined) return setCapacity(action.capacity ?? '') // 잘못된 값은 되돌림
     if (value === action.capacity) return
     onCapacity(value)
   }
