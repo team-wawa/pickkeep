@@ -9,6 +9,7 @@ function toAction(row) {
     id: row.id,
     captureId: row.capture_id,
     captureTitle: row.captures?.title ?? row.capture_title ?? '',
+    captureCategory: row.captures?.category ?? null, // 원본 종류 (notice, gifticon …). 쿠폰 고르기에 씀
     type: row.action_type,
     title: row.title,
     datetime: row.datetime,
