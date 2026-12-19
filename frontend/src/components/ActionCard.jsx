@@ -108,7 +108,8 @@ function whenText(action) {
   return text
 }
 
-// 실행 버튼: AI가 뽑은 quick_actions + 캘린더에 추가 + (장소가 있으면) 지도에서 보기
+// 실행 버튼: AI가 뽑은 quick_actions + (장소가 있으면) 지도에서 보기
+// 캘린더에 추가는 P1이라 아직 넣지 않음
 function QuickActions({ action }) {
   const [notice, setNotice] = useState('')
 
@@ -127,14 +128,6 @@ function QuickActions({ action }) {
         {action.quickActions.map((q, i) => (
           <QuickButton key={i} quick={q} actionId={action.id} onCopy={copy} />
         ))}
-        {/* 캘린더에 추가: P1. 지금은 버튼만 */}
-        <button
-          type="button"
-          className="chip"
-          onClick={() => setNotice('캘린더 추가는 준비 중이에요')}
-        >
-          캘린더에 추가
-        </button>
         {action.location && (
           <a
             className="chip"
