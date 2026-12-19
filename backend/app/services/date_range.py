@@ -4,8 +4,9 @@ from datetime import datetime, timedelta, timezone
 
 KST = timezone(timedelta(hours=9))
 
-# 한 번에 조회할 수 있는 최대 기간. 캘린더 한 달(앞뒤 여유 포함)보다 넉넉하게
-MAX_RANGE_DAYS = 100
+# 한 번에 조회할 수 있는 최대 기간 (한 번에 너무 많이 읽지 않게)
+# 쿠폰 보관함이 지난 90일 ~ 앞으로 365일(기프티콘 유효기간 1년)을 한 번에 읽어서 500일로 둔다 (#110)
+MAX_RANGE_DAYS = 500
 
 
 def parse_datetime(value: str, name: str) -> datetime:

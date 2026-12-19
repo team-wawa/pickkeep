@@ -48,6 +48,13 @@ class ParseRangeTest(unittest.TestCase):
         end = start + timedelta(days=MAX_RANGE_DAYS)
         parse_range(start.isoformat(), end.isoformat())
 
+    def test_쿠폰_보관함_기간은_통과(self):
+        # frontend/src/pages/CouponsPage.jsx: 지난 90일 ~ 앞으로 365일 (#110)
+        today = datetime(2026, 12, 19, tzinfo=KST)
+        start = today - timedelta(days=90)
+        end = today + timedelta(days=365)
+        parse_range(start.isoformat(), end.isoformat())
+
     def test_최대_기간을_넘으면_오류(self):
         start = datetime(2026, 12, 1, tzinfo=KST)
         end = start + timedelta(days=MAX_RANGE_DAYS, seconds=1)
