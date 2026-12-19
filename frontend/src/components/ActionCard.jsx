@@ -11,7 +11,8 @@ import './ActionCard.css'
 // - share가 있으면(공유 중) 행동별 완료한 사람과 참여 가능 인원
 // onChange(바뀐 행동): 서버에 저장한 뒤 화면 목록을 바꾸라고 알려 준다
 // imageUrl: 원본 이미지 (계좌번호 대조 화면에 넘겨줌)
-export default function ActionCard({ action, share, imageUrl, onChange }) {
+// showCapacity: 공유 전 공지에서 참여 가능 인원을 미리 넣는 칸을 보여 줄지
+export default function ActionCard({ action, share, imageUrl, showCapacity, onChange }) {
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
   const done = action.status === 'done'
@@ -61,6 +62,10 @@ export default function ActionCard({ action, share, imageUrl, onChange }) {
       {action.evidence && <div className="evidence-box">“{action.evidence}”</div>}
 
       <QuickActions action={action} imageUrl={imageUrl} />
+
+      {showCapacity && (
+        <CapacityRow action={action} saving={saving} onSave={(capacity) => save({ capacity })} />
+      )}
 
       {share && (
         <ShareProgress
@@ -178,6 +183,38 @@ function QuickButton({ quick, action, imageUrl, onCopy }) {
     <button type="button" className="chip" onClick={() => onCopy(quick.value)}>
       {quick.label}
     </button>
+  )
+}
+
+// 공유 전: 참여 가능 인원 미리 넣기. 비워 두면 제한 없음
+function CapacityRow({ action, saving, onSave }) {
+  const [capacity, setCapacity] = useState(action.capacity ?? '')
+
+  function saveCapacity() {
+    const value = toCapacity(capacity)
+    if (value === undefined) return setCapacity(action.capacity ?? '') // 잘못된 값은 되돌림
+    if (value !== action.capacity) onSave(value)
+  }
+
+  return (
+    <div className="action-capacity-row">
+      <label className="action-capacity">
+        참여 가능 인원
+        <input
+          className="input"
+          type="number"
+          min="1"
+          inputMode="numeric"
+          placeholder="제한 없음"
+          value={capacity}
+          disabled={saving}
+          onChange={(e) => setCapacity(e.target.value)}
+          onBlur={saveCapacity}
+        />
+        명
+      </label>
+      {capacity === '' && <span className="muted">비워 두면 제한 없음</span>}
+    </div>
   )
 }
 
