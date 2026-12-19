@@ -23,7 +23,7 @@ const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 
 // 홈 = 대시보드 (US-19). 모양은 docs/design/screens/01-home.png
 // - 맨 위: 알림이 꺼져 있으면 알림 켜기 안내 (US-09, PushBanner)
-// - 오늘: 이번 주 일~토 요일 줄에서 날짜를 골라 그날 일정 보기 (처음엔 오늘, 옆으로 밀어도 넘어감, 일정 있는 날은 점)
+// - 요일 줄: 이번 주 일~토에서 날짜를 골라 그날 일정 보기 (처음엔 오늘, 옆으로 밀어도 넘어감, 일정 있는 날은 점)
 // - 이번 주 일정: 일~토 (접기·펼치기, 처음엔 접힌 채로 시작)
 // - 7일 안에 만료되는 쿠폰: 기프티콘 원본의 expiry 행동 (utils/coupon.js)
 // - 공유 중인 공지: 다음 기한과 완료 인원
@@ -116,9 +116,7 @@ function DaySlider({ actions, today, now }) {
   }
 
   return (
-    <section className="stack">
-      <h2 className="section-title">오늘</h2>
-
+    <section className="stack" aria-label="날짜별 일정">
       <div className="home-week" role="group" aria-label="날짜 고르기">
         {days.map((d, i) => {
           const n = actions.filter((a) => a.datetime && isSameDay(a.datetime, d)).length
