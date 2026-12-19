@@ -18,11 +18,12 @@ import {
 import './HomePage.css'
 
 const DAY_COUNT = 8 // 오늘 + 7일
+const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 
 // 홈 = 대시보드 (US-19). 모양은 docs/design/screens/01-home.png
 // - 맨 위: 알림이 꺼져 있으면 알림 켜기 안내 (US-09, PushBanner)
-// - 오늘: 오늘부터 7일 뒤까지 하루씩 넘겨 보기 (‹ › 버튼, 옆으로 밀기)
-// - 이번 주 일정: 월~일 (접기·펼치기)
+// - 오늘: 오늘부터 7일 뒤까지 요일 줄에서 날짜를 골라 그날 일정 보기 (옆으로 밀어도 넘어감, 일정 있는 날은 점)
+// - 이번 주 일정: 월~일 (접기·펼치기, 처음엔 접힌 채로 시작)
 // - 7일 안에 만료되는 쿠폰: expiry 행동
 // - 공유 중인 공지: 다음 기한과 완료 인원
 // 카드가 없는 칸은 "…없어요"로 알려 준다. 모든 목록은 시간 순. 지난 일정은 회색, 완료한 일정은 파란색
@@ -71,6 +72,7 @@ export default function HomePage() {
 
           <Section
             title="이번 주 일정"
+            defaultOpen={false}
             count={`${formatDay(weekStart)}~${formatDay(addDays(weekEnd, -1))} · ${weekActions.length}개`}
           >
             {weekActions.length === 0 ? (
@@ -99,7 +101,8 @@ export default function HomePage() {
 function DaySlider({ actions, today, now }) {
   const [index, setIndex] = useState(0)
   const [touchX, setTouchX] = useState(null)
-  const day = addDays(today, index)
+  const days = Array.from({ length: DAY_COUNT }, (_, i) => addDays(today, i))
+  const day = days[index]
   const items = actions.filter((a) => a.datetime && isSameDay(a.datetime, day))
   const go = (n) => setIndex(Math.max(0, Math.min(DAY_COUNT - 1, n)))
 
@@ -113,31 +116,29 @@ function DaySlider({ actions, today, now }) {
 
   return (
     <section className="stack">
-      <div className="row">
-        <h2 className="section-title">오늘</h2>
-        <span className="home-day-nav">
-          <span className="muted">
-            {index + 1} / {DAY_COUNT}
-          </span>
-          <button
-            type="button"
-            className="icon-btn"
-            aria-label="이전 날"
-            disabled={index === 0}
-            onClick={() => go(index - 1)}
-          >
-            ‹
-          </button>
-          <button
-            type="button"
-            className="icon-btn"
-            aria-label="다음 날"
-            disabled={index === DAY_COUNT - 1}
-            onClick={() => go(index + 1)}
-          >
-            ›
-          </button>
-        </span>
+      <h2 className="section-title">오늘</h2>
+
+      <div className="home-week" role="tablist" aria-label="날짜 고르기">
+        {days.map((d, i) => {
+          const n = actions.filter((a) => a.datetime && isSameDay(a.datetime, d)).length
+          return (
+            <button
+              key={i}
+              type="button"
+              role="tab"
+              aria-selected={i === index}
+              aria-label={`${formatDay(d)} 일정 ${n}개`}
+              className={`home-week-day${i === index ? ' is-on' : ''}`}
+              onClick={() => go(i)}
+            >
+              <span className="home-week-name">{WEEKDAYS[d.getDay()]}</span>
+              <span className="home-week-num">{d.getDate()}</span>
+              <span className="home-week-dots" aria-hidden="true">
+                {n > 0 && '•'.repeat(Math.min(n, 3))}
+              </span>
+            </button>
+          )
+        })}
       </div>
 
       <div
@@ -161,9 +162,9 @@ function DaySlider({ actions, today, now }) {
 }
 
 // 제목 줄을 누르면 접히고 펴지는 칸
-function Section({ title, count, children }) {
+function Section({ title, count, defaultOpen = true, children }) {
   return (
-    <details className="fold" open>
+    <details className="fold" open={defaultOpen}>
       <summary>
         <h2 className="section-title">
           {title}
