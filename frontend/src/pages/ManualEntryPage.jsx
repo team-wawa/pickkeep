@@ -111,7 +111,8 @@ export default function ManualEntryPage() {
   return (
     <form className="app manual-page stack" onSubmit={handleSubmit}>
       <BackButton fallback={paths.add} />
-      <h1 className="page-title">직접 입력하기</h1>
+      {/* 실패한 캡처에서 왔으면 "직접 입력하기", 사진 없이 왔으면(+ 탭 입구·캘린더) "할 일 직접 등록하기" */}
+      <h1 className="page-title">{state?.imageUrl ? '직접 입력하기' : '할 일 직접 등록하기'}</h1>
 
       {state?.imageUrl && (
         <div className="manual-image">
