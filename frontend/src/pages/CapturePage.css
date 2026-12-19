@@ -193,9 +193,3 @@ textarea.capture-edit {
   max-height: 85vh;
   object-fit: contain;
 }
-
-.capture-place-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
