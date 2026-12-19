@@ -140,6 +140,7 @@ export default function ActionForm({ initial = {}, submitLabel, saving, onSubmit
           <LeadInput
             id="af-days"
             label="일"
+            max={MAX_LEAD_DAYS}
             value={lead.days}
             onChange={(v) => changeLead('days', v)}
           />
@@ -203,15 +204,20 @@ function LeadInput({ id, label, max, value, onChange }) {
 }
 
 // { days, hours, minutes } → 분. 잘못된 값이면 null
+const MAX_LEAD_DAYS = 365 // 알림 시점은 최대 1년 전까지 (서버 제한)
+
 function toMinutes({ days, hours, minutes }) {
   const [d, h, m] = [days, hours, minutes].map((x) => Number(x === '' ? 0 : x))
   if ([d, h, m].some((x) => Number.isNaN(x) || x < 0) || h > 23 || m > 59) return null
-  return d * 1440 + h * 60 + m
+  const total = d * 1440 + h * 60 + m
+  return total <= MAX_LEAD_DAYS * 1440 ? total : null
 }
 
 // 알림 미리 보기: "12/6(일) 23:59에 알려드려요" / 잘못된 값·지난 시각이면 빨간 글씨
 function leadPreview(datetime, allDay, leadMinutes, valid) {
-  if (!valid) return { text: '시간은 0~23, 분은 0~59로 적어 주세요.', bad: true }
+  if (!valid) {
+    return { text: '시간은 0~23, 분은 0~59, 알림은 최대 1년 전까지 적어 주세요.', bad: true }
+  }
   if (!datetime) return { text: '날짜를 넣으면 알림 시각이 정해져요.', bad: false }
   const at = notifyTime(datetime, allDay, leadMinutes)
   if (at < new Date()) {
