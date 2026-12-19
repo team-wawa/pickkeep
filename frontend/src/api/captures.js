@@ -24,8 +24,7 @@ export async function getCapture(id) {
   return toCapture(await apiFetch(`/captures/${id}`))
 }
 
-// 원본 제목·설명 수정. changes: { title } 또는 { summary }
-// TODO: PRD API 목록에 아직 없음. 서버에 PATCH /captures/{id} 요청함
+// 원본 제목·설명 수정 (PATCH /captures/{id}). changes: { title } 또는 { summary }
 export async function updateCapture(id, changes) {
   return toCapture(
     await apiFetch(`/captures/${id}`, {
@@ -36,8 +35,7 @@ export async function updateCapture(id, changes) {
   )
 }
 
-// 원본 삭제 (행동·알림·공유도 함께 지워짐)
-// TODO: PRD API 목록에 아직 없음. 서버에 DELETE /captures/{id} 요청함
+// 원본 삭제 (DELETE /captures/{id}). 행동·알림·공유도 함께 지워짐
 export async function deleteCapture(id) {
   await apiFetch(`/captures/${id}`, { method: 'DELETE' })
 }
