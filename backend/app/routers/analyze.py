@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from app import config
 from app.auth import get_user_id
 from app.services.ai import AI_RAW_KEY, analyze_image, analyze_text
+from app.services.ai_errors import to_http_error
 from app.services.db import save_capture
 
 router = APIRouter()
@@ -45,8 +46,9 @@ async def analyze(
             result = analyze_text(text)
     except ValueError as e:
         raise HTTPException(502, str(e))
-    except Exception as e:  # AI API 오류 등
-        raise HTTPException(500, f"분석 중 오류가 발생했습니다: {e}")
+    except Exception as e:  # AI API 오류 등. 구글 원문은 로그에만 남기고 화면에는 짧은 안내만 (#112)
+        print(f"[AI 오류] {e}")
+        raise to_http_error(e)
 
     # 후처리 전 AI 원본은 저장에만 쓰고 프론트에는 보내지 않는다
     ai_raw = result.pop(AI_RAW_KEY, None)
