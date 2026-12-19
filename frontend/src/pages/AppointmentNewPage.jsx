@@ -5,6 +5,7 @@ import { useGoBack } from '../hooks/useGoBack'
 import { createAppointment } from '../api/appointments'
 import { getPlaces } from '../api/places'
 import { paths } from '../routes'
+import { areaKey } from '../utils/area'
 import './AppointmentNewPage.css'
 
 // 약속 등록 (US-10). 모양은 docs/design/screens/15-appointment-new.png
@@ -75,7 +76,8 @@ export default function AppointmentNewPage() {
   }
 
   if (saved) {
-    const nearby = places.filter((p) => p.areaTag === saved)
+    // "성수동"으로 약속해도 "성수"에 저장한 장소를 추천한다 (utils/area.js)
+    const nearby = places.filter((p) => (p.areaKey || areaKey(p.areaTag)) === areaKey(saved))
     return <Recommend area={saved} places={nearby} />
   }
 
@@ -170,10 +172,13 @@ function Recommend({ area, places }) {
       ) : (
         places.map((p) => (
           <div key={p.captureId} className="card appt-place">
-            <span className="card-title">{p.title}</span>
+            <span className="appt-place-body">
+              <span className="card-title">{p.title}</span>
+              {p.location && <span className="muted">{p.location}</span>}
+            </span>
             <a
               className="chip"
-              href={`https://map.kakao.com/link/search/${encodeURIComponent(`${area} ${p.title}`)}`}
+              href={`https://map.kakao.com/link/search/${encodeURIComponent(mapQuery(p, area))}`}
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -186,6 +191,11 @@ function Recommend({ area, places }) {
       <BackConfirm />
     </div>
   )
+}
+
+// 카카오맵 검색어: 주소가 있으면 주소, 없으면 "동네 이름"
+function mapQuery(place, area) {
+  return place.location || `${area} ${place.title}`
 }
 
 function BackConfirm() {
