@@ -126,6 +126,7 @@ export default function ActionForm({ initial = {}, submitLabel, saving, onSubmit
         <label htmlFor="af-place">장소</label>
         <input
           id="af-place"
+          maxLength={300}
           className="input"
           placeholder="없으면 비워 두세요"
           value={location}
