@@ -19,3 +19,12 @@
   justify-content: space-between;
   gap: 12px;
 }
+
+/* 추천 장소 이름 + 주소 (#124) */
+.appt-place-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

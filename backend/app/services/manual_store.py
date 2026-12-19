@@ -3,18 +3,21 @@
 from app.services.supabase_client import get_client
 
 
-def list_places(user_id: str, area_tag: str | None = None) -> list[dict]:
-    """내가 저장한 장소 캡처(category=place). 최근 것부터. area_tag 를 주면 그 동네만."""
-    query = (
+def list_places(user_id: str) -> list[dict]:
+    """내가 저장한 장소 캡처(category=place). 최근 것부터.
+
+    주소는 원본이 아니라 방문(visit) 행동의 location 에 있어서 행동도 같이 가져온다 (#124).
+    동네로 거르기는 "성수동"과 "성수"를 같은 동네로 보려고 DB가 아니라 라우터에서 한다.
+    """
+    response = (
         get_client()
         .table("captures")
-        .select("id, title, summary, area_tag, created_at")
+        .select("id, title, summary, area_tag, created_at, actions(action_type, location)")
         .eq("user_id", user_id)
         .eq("category", "place")
+        .order("created_at", desc=True)
+        .execute()
     )
-    if area_tag:
-        query = query.eq("area_tag", area_tag)
-    response = query.order("created_at", desc=True).execute()
     return response.data or []
 
 

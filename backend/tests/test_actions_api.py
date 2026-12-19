@@ -22,7 +22,7 @@ ROW = {
     "title": "참가비 입금하기",
     "datetime": "2026-12-12T23:59:00+09:00",
     "evidence": "참가비는 12/12까지",
-    "captures": {"title": "겨울 캠프 참가자 모집"},
+    "captures": {"title": "겨울 캠프 참가자 모집", "category": "notice"},
 }
 
 
@@ -52,7 +52,7 @@ class ListActionsApiTest(unittest.TestCase):
         result, _ = self.call()
         self.assertEqual(len(result), 1)
         self.assertEqual(result[0]["title"], "참가비 입금하기")
-        self.assertEqual(result[0]["captures"], {"title": "겨울 캠프 참가자 모집"})
+        self.assertEqual(result[0]["captures"], {"title": "겨울 캠프 참가자 모집", "category": "notice"})
         self.assertNotIn("evidence", result[0])
 
     def test_잘못된_기간은_400(self):

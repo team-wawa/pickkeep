@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { deleteCapture, updateCapture } from '../api/captures'
 import ActionCard from '../components/ActionCard'
 import BackButton from '../components/BackButton'
+import NearbyPlaces, { shouldRecommend } from '../components/NearbyPlaces'
 import { useCapture } from '../hooks/useCapture'
 import { useGoBack } from '../hooks/useGoBack'
 import { paths } from '../routes'
@@ -130,6 +131,8 @@ export default function CapturePage() {
               onChange={replaceAction}
             />
           ))}
+          {/* 분석으로 만든 약속에도 같은 동네 저장 장소 추천 (#124) */}
+          {shouldRecommend(capture) && <NearbyPlaces capture={capture} />}
         </>
       )}
 

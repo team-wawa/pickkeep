@@ -18,8 +18,24 @@ ME = "user-1"
 class FakeStore:
     def __init__(self):
         self.places = [
-            {"id": "p1", "user_id": ME, "title": "성수 카페", "summary": None, "area_tag": "성수", "created_at": "2026-12-16"},
-            {"id": "p2", "user_id": ME, "title": "망원 빵집", "summary": "소금빵", "area_tag": "망원", "created_at": "2026-12-15"},
+            {
+                "id": "p1",
+                "user_id": ME,
+                "title": "성수 카페",
+                "summary": None,
+                "area_tag": "성수동",
+                "created_at": "2026-12-16",
+                "actions": [{"action_type": "visit", "location": "서울 성동구 연무장길 1"}],
+            },
+            {
+                "id": "p2",
+                "user_id": ME,
+                "title": "망원 빵집",
+                "summary": "소금빵",
+                "area_tag": "망원",
+                "created_at": "2026-12-15",
+                "actions": [],
+            },
         ]
         self.saved = []
         self.fail = False
@@ -27,7 +43,7 @@ class FakeStore:
     def list_places(self, uid, area_tag=None):
         if self.fail:
             raise RuntimeError("DB 연결 실패: 비밀 내용")
-        return [p for p in self.places if p["user_id"] == uid and (not area_tag or p["area_tag"] == area_tag)]
+        return [p for p in self.places if p["user_id"] == uid]
 
     def save_capture_with_actions(self, capture, actions):
         if self.fail:
@@ -64,12 +80,30 @@ class PlacesTest(ManualApiTestBase):
         self.assertEqual([p["id"] for p in res.json()], ["p1", "p2"])
         self.assertEqual(
             res.json()[0],
-            {"id": "p1", "title": "성수 카페", "summary": "", "area_tag": "성수", "created_at": "2026-12-16"},
+            {
+                "id": "p1",
+                "title": "성수 카페",
+                "summary": "",
+                "area_tag": "성수동",
+                "area_key": "성수",
+                "location": "서울 성동구 연무장길 1",
+                "created_at": "2026-12-16",
+            },
         )
+
+    def test_주소가_없으면_null(self):
+        res = self.client.get("/places")
+        self.assertIsNone(res.json()[1]["location"])
 
     def test_동네로_거르기(self):
         res = self.client.get("/places", params={"area_tag": "망원"})
         self.assertEqual([p["id"] for p in res.json()], ["p2"])
+
+    def test_동네는_성수동과_성수역도_같은_동네(self):
+        for area in ["성수", "성수동", "성수역"]:
+            with self.subTest(area=area):
+                res = self.client.get("/places", params={"area_tag": area})
+                self.assertEqual([p["id"] for p in res.json()], ["p1"])
 
     def test_DB_오류는_500이고_내부_내용은_숨긴다(self):
         self.store.fail = True

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useGoBack } from '../hooks/useGoBack'
 import { getPlaces } from '../api/places'
 import { paths } from '../routes'
+import { areaKey } from '../utils/area'
 import AreaField from './AreaField'
 import './AppointmentFields.css'
 
@@ -38,13 +39,15 @@ export function AppointmentFields({ date, time, area, onChange }) {
 }
 
 // 약속 저장 뒤 화면: 같은 동네 저장 장소 추천. [확인]을 누르면 이전 화면
+// - "성수동"으로 약속해도 "성수"에 저장한 장소를 추천한다 (utils/area.js, #124)
 export function AppointmentRecommend({ area }) {
   const goBack = useGoBack(paths.add)
   const [places, setPlaces] = useState(null)
 
   useEffect(() => {
+    const key = areaKey(area)
     getPlaces()
-      .then((list) => setPlaces(list.filter((p) => p.areaTag === area)))
+      .then((list) => setPlaces(list.filter((p) => (p.areaKey || areaKey(p.areaTag)) === key)))
       .catch(() => setPlaces([]))
   }, [area])
 
@@ -62,10 +65,13 @@ export function AppointmentRecommend({ area }) {
       ) : (
         places.map((p) => (
           <div key={p.captureId} className="card appt-place">
-            <span className="card-title">{p.title}</span>
+            <span className="appt-place-body">
+              <span className="card-title">{p.title}</span>
+              {p.location && <span className="muted">{p.location}</span>}
+            </span>
             <a
               className="chip"
-              href={`https://map.kakao.com/link/search/${encodeURIComponent(`${area} ${p.title}`)}`}
+              href={`https://map.kakao.com/link/search/${encodeURIComponent(mapQuery(p, area))}`}
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -80,4 +86,9 @@ export function AppointmentRecommend({ area }) {
       </button>
     </div>
   )
+}
+
+// 카카오맵 검색어: 주소가 있으면 주소, 없으면 "동네 이름"
+function mapQuery(place, area) {
+  return place.location || `${area} ${place.title}`
 }

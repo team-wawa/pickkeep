@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { useActionsInRange } from '../hooks/useActionsInRange'
 import { paths } from '../routes'
+import { isCoupon } from '../utils/coupon'
 import { addDays, dDay, formatDay, startOfDay } from '../utils/date'
 import './CouponsPage.css'
 
@@ -24,7 +25,8 @@ export default function CouponsPage() {
   const { actions, loading, error, reload } = useActionsInRange(from, to)
 
   const { available, used, expired } = useMemo(() => {
-    const coupons = actions.filter((a) => a.type === 'expiry' && a.datetime)
+    // 기프티콘 원본의 만료 행동만 (공지의 서류 만료 등은 빼기, utils/coupon.js)
+    const coupons = actions.filter(isCoupon)
     const byDate = (a, b) => new Date(a.datetime) - new Date(b.datetime)
     return {
       available: coupons.filter((a) => a.status !== 'done' && dDay(a.datetime) >= 0).sort(byDate),
