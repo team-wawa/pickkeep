@@ -10,7 +10,8 @@ import './ActionCard.css'
 // - 확인이 필요한 행동(confidence low·medium, 사용자가 아직 확인 안 함)은 노란 카드 + [확인했어요]
 // - share가 있으면(공유 중) 행동별 완료한 사람과 참여 가능 인원
 // onChange(바뀐 행동): 서버에 저장한 뒤 화면 목록을 바꾸라고 알려 준다
-export default function ActionCard({ action, share, onChange }) {
+// imageUrl: 원본 이미지 (계좌번호 대조 화면에 넘겨줌)
+export default function ActionCard({ action, share, imageUrl, onChange }) {
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
   const done = action.status === 'done'
@@ -59,7 +60,7 @@ export default function ActionCard({ action, share, onChange }) {
       {action.location && <div className="action-line">장소: {action.location}</div>}
       {action.evidence && <div className="evidence-box">“{action.evidence}”</div>}
 
-      <QuickActions action={action} />
+      <QuickActions action={action} imageUrl={imageUrl} />
 
       {share && (
         <ShareProgress
@@ -110,7 +111,7 @@ function whenText(action) {
 
 // 실행 버튼: AI가 뽑은 quick_actions + (장소가 있으면) 지도에서 보기
 // 캘린더에 추가는 P1이라 아직 넣지 않음
-function QuickActions({ action }) {
+function QuickActions({ action, imageUrl }) {
   const [notice, setNotice] = useState('')
 
   async function copy(text) {
@@ -126,7 +127,7 @@ function QuickActions({ action }) {
     <>
       <div className="action-buttons">
         {action.quickActions.map((q, i) => (
-          <QuickButton key={i} quick={q} actionId={action.id} onCopy={copy} />
+          <QuickButton key={i} quick={q} action={action} imageUrl={imageUrl} onCopy={copy} />
         ))}
         {action.location && (
           <a
@@ -144,7 +145,7 @@ function QuickActions({ action }) {
   )
 }
 
-function QuickButton({ quick, actionId, onCopy }) {
+function QuickButton({ quick, action, imageUrl, onCopy }) {
   if (quick.type === 'link') {
     // http(s) 주소만 버튼으로 (javascript: 같은 주소는 열지 않는다)
     if (!/^https?:\/\//i.test(quick.value)) return null
@@ -164,7 +165,11 @@ function QuickButton({ quick, actionId, onCopy }) {
   // 계좌번호는 바로 복사하지 않고 원본과 대조하는 화면으로 (US-13)
   if (quick.label.includes('계좌')) {
     return (
-      <Link className="chip" to={paths.accountCompare(actionId)}>
+      <Link
+        className="chip"
+        to={paths.accountCompare(action.id)}
+        state={{ value: quick.value, evidence: action.evidence, imageUrl }}
+      >
         {quick.label}
       </Link>
     )
