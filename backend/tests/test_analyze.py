@@ -76,6 +76,26 @@ class AnalyzeInputTest(unittest.TestCase):
         self.assertEqual(self.calls["save"]["mime_type"], "image/png")
         self.assertNotIn("raw_text", self.calls["save"])
 
+    def test_AI_사용량_초과면_429와_짧은_안내(self):
+        def quota(text):
+            raise RuntimeError("429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'quotaId': 'secret'}}")
+
+        with patch.object(analyze_router, "analyze_text", quota):
+            res = self.post(data={"text": "12/20 겨울 캠프"})
+        self.assertEqual(res.status_code, 429)
+        self.assertIn("사용량", res.json()["detail"])
+        self.assertNotIn("RESOURCE_EXHAUSTED", res.text)  # 구글 원문은 화면에 안 보냄
+        self.assertNotIn("save", self.calls)
+
+    def test_AI_알_수_없는_오류는_500이고_원문을_숨긴다(self):
+        def broken(data, mime):
+            raise RuntimeError("내부 비밀 내용")
+
+        with patch.object(analyze_router, "analyze_image", broken):
+            res = self.post(files={"file": PNG})
+        self.assertEqual(res.status_code, 500)
+        self.assertNotIn("내부 비밀 내용", res.text)
+
     def test_둘_다_없으면_400(self):
         self.assertEqual(self.post().status_code, 400)
 
