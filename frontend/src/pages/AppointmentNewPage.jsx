@@ -50,7 +50,8 @@ export default function AppointmentNewPage() {
 
   const areas = useMemo(() => [...new Set(places.map((p) => p.areaTag).filter(Boolean))], [places])
   const trimmedArea = area.trim()
-  const canSave = Boolean(date) && Boolean(trimmedArea) && !saving
+  const trimmedTitle = title.trim()
+  const canSave = Boolean(date) && Boolean(trimmedTitle || trimmedArea) && !saving
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -59,7 +60,7 @@ export default function AppointmentNewPage() {
     setError('')
     try {
       await createAppointment({
-        title: title.trim() || `${trimmedArea}에서 약속`,
+        title: trimmedTitle || `${trimmedArea}에서 약속`,
         date,
         time,
         areaTag: trimmedArea || null,
@@ -144,7 +145,9 @@ export default function AppointmentNewPage() {
         </div>
       )}
 
-      {!trimmedArea && <p className="muted">동네를 적어야 저장할 수 있어요</p>}
+      {!trimmedTitle && !trimmedArea && (
+        <p className="muted">제목이나 동네 중 하나는 적어야 저장할 수 있어요</p>
+      )}
       {error && <p className="appt-error">{error}</p>}
 
       <button type="submit" className="btn btn-primary appt-submit" disabled={!canSave}>
