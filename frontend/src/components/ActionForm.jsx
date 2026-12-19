@@ -47,7 +47,8 @@ export default function ActionForm({ initial = {}, submitLabel, saving, onSubmit
   }
 
   const preview = leadPreview(datetime, allDay, leadMinutes, leadValid)
-  const canSubmit = title.trim() && leadValid && !preview.bad && !saving
+  // 알림 시각이 이미 지났어도 저장은 된다 (안내 문구만). 잘못된 숫자만 막는다
+  const canSubmit = title.trim() && leadValid && !saving
 
   function submit(e) {
     e.preventDefault()
@@ -210,7 +211,9 @@ function leadPreview(datetime, allDay, leadMinutes, valid) {
   if (!valid) return { text: '시간은 0~23, 분은 0~59로 적어 주세요.', bad: true }
   if (!datetime) return { text: '날짜를 넣으면 알림 시각이 정해져요.', bad: false }
   const at = notifyTime(datetime, allDay, leadMinutes)
-  if (at < new Date()) return { text: '이미 지난 시각이에요. 더 짧게 바꿔 주세요.', bad: true }
+  if (at < new Date()) {
+    return { text: '알림 시각이 이미 지났어요. 저장은 되지만 알림은 오지 않아요.', bad: true }
+  }
   return { text: `${formatDay(at)} ${formatTime(at)}에 알려드려요`, bad: false }
 }
 
