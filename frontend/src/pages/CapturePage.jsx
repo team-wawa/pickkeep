@@ -83,6 +83,7 @@ export default function CapturePage() {
       <EditableText
         label="설명"
         value={capture.summary}
+        maxLength={2000}
         className="capture-summary"
         multiline
         onSave={(v) => saveField('summary', v)}
