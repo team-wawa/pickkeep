@@ -28,3 +28,47 @@ export async function getActionsInRange(from, to) {
   const rows = await apiFetch(`/actions?${query}`)
   return rows.map(toAction)
 }
+
+// ---------- 원본 상세 ----------
+
+// 서버 응답 1건 → 원본 상세 행동 카드용 (목록용 toAction + 상세 칸)
+export function toActionDetail(row) {
+  return {
+    ...toAction(row),
+    evidence: row.evidence ?? '',
+    leadTimeReason: row.lead_time_reason ?? '',
+    quickActions: row.quick_actions ?? [], // [{ type: link|copy|call, label, value }]
+    requirements: row.requirements ?? [],
+    editedByUser: Boolean(row.edited_by_user),
+    capacity: row.capacity ?? null, // 참여 가능 인원. null이면 제한 없음
+  }
+}
+
+// 화면 값 → 서버로 보낼 칸 이름
+const TO_SERVER = {
+  title: 'title',
+  type: 'action_type',
+  datetime: 'datetime',
+  allDay: 'all_day',
+  location: 'location',
+  status: 'status',
+  editedByUser: 'edited_by_user',
+  capacity: 'capacity',
+  leadTimeMinutes: 'lead_time_minutes',
+  requirements: 'requirements',
+}
+
+// 행동 수정·완료 체크 (PRD 12장 PATCH /actions/{id})
+// changes: 바꿀 값만. 예) { status: 'done' }, { editedByUser: true }, { capacity: 25 }
+export async function updateAction(id, changes) {
+  const body = {}
+  for (const [key, value] of Object.entries(changes)) {
+    if (TO_SERVER[key]) body[TO_SERVER[key]] = value
+  }
+  const row = await apiFetch(`/actions/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  return toActionDetail(row)
+}

@@ -77,3 +77,11 @@ export function formatNow(date) {
   const mm = String(d.getMinutes()).padStart(2, '0')
   return `${d.getMonth() + 1}월 ${d.getDate()}일 ${WEEKDAYS[d.getDay()]}요일 ${ampm} ${h12}:${mm}`
 }
+
+// 알림 시각 → "19:50에 알림" (행동과 같은 날) / "12/4 18:00에 알림"
+export function formatNotify(notifyAt, datetime) {
+  const time = formatTime(notifyAt)
+  if (datetime && isSameDay(notifyAt, datetime)) return `${time}에 알림`
+  const d = new Date(notifyAt)
+  return `${d.getMonth() + 1}/${d.getDate()} ${time}에 알림`
+}
