@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import BackButton from '../components/BackButton'
 import { AppointmentFields, AppointmentRecommend } from '../components/AppointmentFields'
+import AreaField from '../components/AreaField'
 import { useGoBack } from '../hooks/useGoBack'
 import { useUploads } from '../hooks/uploadsContext'
 import { saveManualCapture } from '../api/manual'
@@ -26,6 +27,9 @@ import './ManualEntryPage.css'
 //   만드는 데이터: 약속 1건 (POST /appointments)
 //   저장 후: 동네를 적었으면 같은 동네의 저장 장소 추천 → [확인]을 누르면 이전 화면. 동네가 없으면 바로 이전 화면
 //   실패한 캡처를 적을 때는 사진을 약속에 붙일 수 없어서, 원본 종류 "대화·약속"으로만 고른다
+// 종류 "기프티콘": 상품명, 사용처(선택), 유효기간, 쿠폰 번호(선택) → 원본 + "유효기간 만료" 행동 1개 (쿠폰 보관함에 나옴)
+// 종류 "장소": 가게 이름, 동네(선택), 주소·위치(선택), 메모(선택) → 원본(동네) + 날짜 없는 "가보기" 행동 1개 (저장 장소 탭에 동네별로)
+// 공지·티켓·기타는 제목, 설명, 해야 할 일 여러 개
 const APPOINTMENT = 'chat'
 const CATEGORIES = [
   { value: 'notice', label: '공지' },
@@ -73,6 +77,40 @@ function todayText() {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
+// 종류마다 다른 입력 칸 묶음. 공지·티켓·기타는 지금처럼 "해야 할 일" 여러 개
+const FORMS = {
+  appointment: {
+    titleLabel: '제목 (선택)',
+    placeholder: "예: 민지와 저녁 · 비우면 '성수에서 약속'",
+    hint: '날짜·시간·동네를 적으면 같은 동네에 저장해 둔 장소를 바로 추천해 드려요',
+    submit: '약속 저장하기',
+  },
+  gifticon: {
+    titleLabel: '상품명',
+    placeholder: '예: 아메리카노 T',
+    hint: '유효기간을 적으면 쿠폰 보관함에 모아 두고 만료 전에 알려 드려요',
+    submit: '저장하기',
+  },
+  place: {
+    titleLabel: '가게 이름',
+    placeholder: '예: 성수 소금빵집',
+    hint: '동네를 적으면 저장 장소 탭에서 동네별로 모이고, 그 동네에 약속을 잡으면 추천해 드려요',
+    submit: '저장하기',
+  },
+  todos: {
+    titleLabel: '제목',
+    placeholder: '예: 학생회비 납부 안내',
+    hint: null,
+    submit: '저장하기',
+  },
+}
+
+function formOf(category, canAppointment) {
+  if (category === APPOINTMENT) return canAppointment ? 'appointment' : 'todos'
+  if (category === 'gifticon' || category === 'place') return category
+  return 'todos'
+}
+
 // 서버가 받는 할 일 개수 상한 (PRD 12.5 POST /captures/manual)
 const MAX_TODOS = 20
 export default function ManualEntryPage() {
@@ -91,22 +129,37 @@ export default function ManualEntryPage() {
   const [description, setDescription] = useState('')
   const [todos, setTodos] = useState(() => [newTodo(dateParam)])
   const [appt, setAppt] = useState(() => ({ date: dateParam || todayText(), time: '', area: '' }))
+  const [gift, setGift] = useState(() => ({ expiry: dateParam, store: '', code: '' }))
+  const [place, setPlace] = useState({ area: '', location: '' })
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [savedArea, setSavedArea] = useState(null) // 약속 저장이 끝난 동네 이름
 
-  const isAppointment = canAppointment && category === APPOINTMENT
+  const form = formOf(category, canAppointment)
+  const text = FORMS[form]
   const trimmedTitle = title.trim()
   const trimmedArea = appt.area.trim()
 
   // 할 일 칸이 비어 있으면 건너뛴다. 제목을 적었는데 날짜가 없으면 저장할 수 없다
   const filled = todos.filter((t) => t.title.trim())
   const missingDate = filled.some((t) => !t.date)
+
+  // 저장을 막는 이유. 빈 문자열이면 저장할 수 있다 (할 일 날짜 빠짐은 카드마다 따로 알려 준다)
+  let missing = ''
+  if (form === 'appointment') {
+    if (!trimmedTitle && !trimmedArea) missing = '제목이나 동네 중 하나는 적어야 저장할 수 있어요'
+  } else if (form === 'gifticon') {
+    if (!trimmedTitle && !gift.expiry) missing = '상품명과 유효기간을 적어야 저장할 수 있어요'
+    else if (!trimmedTitle) missing = '상품명을 적어야 저장할 수 있어요'
+    else if (!gift.expiry) missing = '유효기간을 적어야 저장할 수 있어요'
+  } else if (!trimmedTitle) {
+    missing = `${text.titleLabel}을 적어야 저장할 수 있어요`
+  }
   const canSave =
     !saving &&
-    (isAppointment
-      ? Boolean(appt.date) && Boolean(trimmedTitle || trimmedArea)
-      : Boolean(trimmedTitle) && !missingDate)
+    !missing &&
+    !(form === 'appointment' && !appt.date) &&
+    !(form === 'todos' && missingDate)
 
   function updateTodo(id, patch) {
     setTodos((list) => list.map((t) => (t.id === id ? { ...t, ...patch } : t)))
@@ -123,27 +176,60 @@ export default function ManualEntryPage() {
     else goBack()
   }
 
+  // 원본에 붙일 행동들. 기프티콘·장소는 칸에서 행동 1개를 만든다 (AI 분석 결과와 같은 모양)
+  function actionsToSave() {
+    if (form === 'gifticon') {
+      const code = gift.code.trim()
+      return [
+        {
+          title: '쿠폰 사용하기',
+          actionType: 'expiry',
+          date: gift.expiry,
+          time: '',
+          allDay: true,
+          location: gift.store.trim(),
+          quickActions: code ? [{ type: 'copy', label: '쿠폰 번호 복사', value: code }] : [],
+        },
+      ]
+    }
+    if (form === 'place') {
+      return [
+        {
+          title: `${trimmedTitle.slice(0, 196)} 가보기`,
+          actionType: 'visit',
+          date: '',
+          time: '',
+          allDay: false,
+          location: place.location.trim(),
+        },
+      ]
+    }
+    return filled.map((t) => ({ ...t, title: t.title.trim() }))
+  }
+
   async function handleSubmit(e) {
     e.preventDefault()
     if (!canSave) return
     setSaving(true)
     setError('')
     try {
-      if (isAppointment) {
+      if (form === 'appointment') {
         await saveAppointment()
         return
       }
+      const actions = actionsToSave()
       const saved = await saveManualCapture({
         imagePath: state?.imagePath,
         category,
-        title: title.trim(),
-        description: description.trim(),
-        todos: filled.map((t) => ({ ...t, title: t.title.trim() })),
+        title: trimmedTitle,
+        description: form === 'gifticon' ? '' : description.trim(),
+        areaTag: form === 'place' ? place.area.trim() || null : null,
+        todos: actions,
       })
       if (state?.uploadId !== undefined) {
         markManualSaved(state.uploadId, {
-          title: title.trim(),
-          actionCount: filled.length,
+          title: trimmedTitle,
+          actionCount: actions.length,
           captureId: saved?.capture_id,
         })
       }
@@ -183,35 +269,62 @@ export default function ManualEntryPage() {
             </button>
           ))}
         </div>
-        {isAppointment && (
-          <p className="muted manual-hint">
-            날짜·시간·동네를 적으면 같은 동네에 저장해 둔 장소를 바로 추천해 드려요
-          </p>
-        )}
+        {text.hint && <p className="muted manual-hint">{text.hint}</p>}
       </div>
 
       <label className="field">
-        <span className="manual-label">{isAppointment ? '제목 (선택)' : '제목'}</span>
+        <span className="manual-label">{text.titleLabel}</span>
         <input
           className="input"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder={
-            isAppointment ? "예: 민지와 저녁 · 비우면 '성수에서 약속'" : '예: 학생회비 납부 안내'
-          }
+          placeholder={text.placeholder}
           maxLength={200}
-          required={!isAppointment}
+          required={form !== 'appointment'}
         />
       </label>
 
-      {isAppointment ? (
+      {form === 'appointment' && (
         <AppointmentFields
           date={appt.date}
           time={appt.time}
           area={appt.area}
           onChange={(patch) => setAppt((a) => ({ ...a, ...patch }))}
         />
-      ) : (
+      )}
+
+      {form === 'gifticon' && (
+        <GifticonFields value={gift} onChange={(patch) => setGift((g) => ({ ...g, ...patch }))} />
+      )}
+
+      {form === 'place' && (
+        <>
+          <AreaField value={place.area} onChange={(area) => setPlace((p) => ({ ...p, area }))} />
+          <label className="field">
+            <span className="manual-label">주소·위치 (선택)</span>
+            <input
+              className="input"
+              value={place.location}
+              onChange={(e) => setPlace((p) => ({ ...p, location: e.target.value }))}
+              placeholder="예: 성수동1가 12-3 · 비우면 가게 이름으로 지도 검색"
+              maxLength={300}
+            />
+          </label>
+          <label className="field">
+            <span className="manual-label">메모 (선택)</span>
+            <textarea
+              className="input manual-textarea"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="예: 소금빵이 유명해요"
+              rows={3}
+              maxLength={2000}
+            />
+          </label>
+        </>
+      )}
+
+      {form === 'todos' && (
         <>
           <label className="field">
             <span className="manual-label">설명 (선택)</span>
@@ -250,22 +363,52 @@ export default function ManualEntryPage() {
         </>
       )}
 
-      {isAppointment
-        ? !trimmedTitle &&
-          !trimmedArea && <p className="muted">제목이나 동네 중 하나는 적어야 저장할 수 있어요</p>
-        : !trimmedTitle && <p className="muted">제목을 적어야 저장할 수 있어요</p>}
+      {missing && <p className="muted">{missing}</p>}
       {error && <p className="manual-error">{error}</p>}
 
       <button type="submit" className="btn btn-primary manual-submit" disabled={!canSave}>
-        {saving
-          ? '저장하는 중…'
-          : error
-            ? '다시 시도'
-            : isAppointment
-              ? '약속 저장하기'
-              : '저장하기'}
+        {saving ? '저장하는 중…' : error ? '다시 시도' : text.submit}
       </button>
     </form>
+  )
+}
+
+// 기프티콘 칸: 사용처, 유효기간(필수), 쿠폰 번호
+// 저장하면 "유효기간 만료" 행동 1개가 생겨 쿠폰 보관함에 나온다. 사용처는 보관함 카드에, 쿠폰 번호는 [쿠폰 번호 복사] 버튼으로
+function GifticonFields({ value, onChange }) {
+  return (
+    <>
+      <label className="field">
+        <span className="manual-label">사용처 (선택)</span>
+        <input
+          className="input"
+          value={value.store}
+          onChange={(e) => onChange({ store: e.target.value })}
+          placeholder="예: 스타벅스"
+          maxLength={300}
+        />
+      </label>
+      <label className="field">
+        <span className="manual-label">유효기간</span>
+        <input
+          className="input"
+          type="date"
+          value={value.expiry}
+          onChange={(e) => onChange({ expiry: e.target.value })}
+          required
+        />
+      </label>
+      <label className="field">
+        <span className="manual-label">쿠폰 번호 (선택)</span>
+        <input
+          className="input"
+          value={value.code}
+          onChange={(e) => onChange({ code: e.target.value })}
+          placeholder="예: 1234 5678 9012"
+          maxLength={300}
+        />
+      </label>
+    </>
   )
 }
 

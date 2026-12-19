@@ -138,8 +138,41 @@ class ManualCaptureTest(ManualApiTestBase):
         self.assertEqual(res.status_code, 201)
         self.assertEqual(res.json()["actions"], [])
 
+    def test_장소는_동네·위치와_같이_저장(self):
+        body = {
+            "category": "place",
+            "title": "성수 소금빵집",
+            "area_tag": "성수",
+            "actions": [{"title": "성수 소금빵집 가보기", "action_type": "visit", "location": "성수동 1가"}],
+        }
+        self.assertEqual(self.client.post("/captures/manual", json=body).status_code, 201)
+        capture, actions = self.store.saved[0]
+        self.assertEqual((capture["area_tag"], actions[0]["location"]), ("성수", "성수동 1가"))
+
+    def test_기프티콘은_사용처·쿠폰_번호와_같이_저장(self):
+        quick = {"type": "copy", "label": "쿠폰 번호 복사", "value": "1234 5678"}
+        body = {
+            "category": "gifticon",
+            "title": "아메리카노",
+            "actions": [
+                {
+                    "title": "쿠폰 사용하기",
+                    "action_type": "expiry",
+                    "datetime": "2027-01-31T15:00:00.000Z",
+                    "all_day": True,
+                    "location": "스타벅스",
+                    "quick_actions": [quick],
+                }
+            ],
+        }
+        self.assertEqual(self.client.post("/captures/manual", json=body).status_code, 201)
+        action = self.store.saved[0][1][0]
+        self.assertEqual((action["location"], action["quick_actions"]), ("스타벅스", [quick]))
+
     def test_잘못된_요청은_422(self):
         cases = [
+            {**self.BODY, "area_tag": "가" * 51},
+            {**self.BODY, "actions": [{"title": "x", "quick_actions": [{"type": "sms", "label": "a", "value": "b"}]}]},
             {**self.BODY, "category": "news"},
             {**self.BODY, "title": ""},
             {**self.BODY, "actions": [{"title": "x", "action_type": "party"}]},

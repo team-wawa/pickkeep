@@ -3,8 +3,17 @@
 import { apiFetch } from './client'
 
 // 원본 1개 + 행동 여러 개를 한 번에 저장한다.
-// todos: [{ title, actionType, date: 'YYYY-MM-DD', time: 'HH:MM' | '', allDay }]
-export async function saveManualCapture({ imagePath, category, title, description, todos }) {
+// areaTag: 동네 (장소). 없으면 null
+// todos: [{ title, actionType, date: 'YYYY-MM-DD' | '', time: 'HH:MM' | '', allDay,
+//           location?: 장소 위치·기프티콘 사용처, quickActions?: [{ type, label, value }] }]
+export async function saveManualCapture({
+  imagePath,
+  category,
+  title,
+  description,
+  areaTag = null,
+  todos,
+}) {
   return apiFetch('/captures/manual', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -13,6 +22,7 @@ export async function saveManualCapture({ imagePath, category, title, descriptio
       category,
       title,
       description,
+      area_tag: areaTag,
       actions: todos.map((t) => ({
         title: t.title,
         action_type: t.actionType,
@@ -20,6 +30,8 @@ export async function saveManualCapture({ imagePath, category, title, descriptio
           ? new Date(`${t.date}T${t.allDay || !t.time ? '00:00' : t.time}`).toISOString()
           : null,
         all_day: t.allDay || !t.time,
+        location: t.location || null,
+        quick_actions: t.quickActions ?? [],
       })),
     }),
   })

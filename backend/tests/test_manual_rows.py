@@ -72,6 +72,32 @@ class ManualCaptureRowsTest(unittest.TestCase):
         self.assertEqual(actions[0]["lead_time_minutes"], DEFAULT_LEAD_TIME["payment"])
         self.assertIsNone(actions[1]["lead_time_minutes"])
 
+    def test_장소는_동네와_위치를_저장(self):
+        body = {
+            "category": "place",
+            "title": "성수 소금빵집",
+            "area_tag": "성수",
+            "actions": [{"title": "성수 소금빵집 가보기", "action_type": "visit", "datetime": None, "location": "성수동 1가"}],
+        }
+        capture, actions = manual_capture_rows(body, "user-1")
+        self.assertEqual(capture["area_tag"], "성수")
+        self.assertEqual((actions[0]["location"], actions[0]["lead_time_minutes"]), ("성수동 1가", None))
+
+    def test_기프티콘_쿠폰_번호는_실행_버튼으로(self):
+        quick = [{"type": "copy", "label": "쿠폰 번호 복사", "value": "1234 5678"}]
+        body = {
+            "category": "gifticon",
+            "title": "아메리카노",
+            "actions": [{"title": "쿠폰 사용하기", "action_type": "expiry", "datetime": "2027-01-31T15:00:00Z", "all_day": True, "location": "스타벅스", "quick_actions": quick}],
+        }
+        _, actions = manual_capture_rows(body, "user-1")
+        self.assertEqual((actions[0]["location"], actions[0]["quick_actions"]), ("스타벅스", quick))
+
+    def test_동네·실행_버튼이_없으면_빈값(self):
+        capture, actions = manual_capture_rows(self.BODY, "user-1")
+        self.assertIsNone(capture["area_tag"])
+        self.assertEqual(actions[0]["quick_actions"], [])
+
     def test_할_일이_없어도_원본은_만든다(self):
         capture, actions = manual_capture_rows({"title": "메모", "actions": []}, "user-1")
         self.assertEqual((capture["category"], actions), ("other", []))
