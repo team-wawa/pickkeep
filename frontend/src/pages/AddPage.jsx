@@ -12,6 +12,7 @@ import './AddPage.css'
 // - 약속은 약속 등록 화면으로
 export default function AddPage() {
   const { items, addFiles } = useUploads()
+  const [overNotice, setOverNotice] = useState('')
   const doneCount = items.filter((it) => it.status === 'done' || it.status === 'failed').length
 
   return (
@@ -29,11 +30,17 @@ export default function AddPage() {
             multiple
             hidden
             onChange={(e) => {
-              addFiles(e.target.files)
+              const skipped = addFiles(e.target.files)
+              setOverNotice(
+                skipped > 0
+                  ? `${MAX_FILES}장까지만 올렸어요. 나머지 ${skipped}장은 다시 골라 주세요`
+                  : '',
+              )
               e.target.value = '' // 같은 사진을 다시 골라도 동작하게
             }}
           />
         </label>
+        {overNotice && <div className="add-notice">{overNotice}</div>}
         {items.length > 0 && (
           <div className="muted">
             {items.length}장 중 {doneCount}장 완료
