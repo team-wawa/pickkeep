@@ -275,7 +275,6 @@ function ShareBox({ captureId, share, onRefresh }) {
 function PlaceInfo({ capture }) {
   const place = capture.actions.find((a) => a.location)?.location
   const query = place || [capture.areaTag, capture.title].filter(Boolean).join(' ')
-  const mapLink = (q) => `https://map.kakao.com/link/search/${encodeURIComponent(q)}`
   return (
     <div className="card card-lg">
       <div className="muted">장소</div>
@@ -286,15 +285,15 @@ function PlaceInfo({ capture }) {
       {capture.areaTag && (
         <div className="muted">{capture.areaTag}에 약속을 등록하면 이 장소를 추천해 드려요</div>
       )}
-      <div className="capture-place-links">
-        <a className="chip" href={mapLink(query)} target="_blank" rel="noreferrer">
+      <div>
+        <a
+          className="chip"
+          href={`https://map.kakao.com/link/search/${encodeURIComponent(query)}`}
+          target="_blank"
+          rel="noreferrer"
+        >
           지도에서 보기
         </a>
-        {place && (
-          <a className="chip" href={mapLink(place)} target="_blank" rel="noreferrer">
-            주소로 보기
-          </a>
-        )}
       </div>
     </div>
   )
