@@ -267,9 +267,12 @@ function ShareBox({ captureId, share, onRefresh }) {
 }
 
 // 장소 원본: 행동 카드 대신 장소 정보
+// [지도에서 보기]는 "동네 + 가게 이름"으로 검색한다 (가게가 지도에 가게로 나오게).
+// 주소·위치가 있으면 [주소로 보기]를 하나 더 둔다 (지점이 여러 곳이거나 이름으로 안 찾아질 때)
 function PlaceInfo({ capture }) {
   const place = capture.actions.find((a) => a.location)?.location
-  const query = [capture.areaTag, place || capture.title].filter(Boolean).join(' ')
+  const query = [capture.areaTag, capture.title].filter(Boolean).join(' ')
+  const mapLink = (q) => `https://map.kakao.com/link/search/${encodeURIComponent(q)}`
   return (
     <div className="card card-lg">
       <div className="muted">장소</div>
@@ -280,15 +283,15 @@ function PlaceInfo({ capture }) {
       {capture.areaTag && (
         <div className="muted">{capture.areaTag}에 약속을 등록하면 이 장소를 추천해 드려요</div>
       )}
-      <div>
-        <a
-          className="chip"
-          href={`https://map.kakao.com/link/search/${encodeURIComponent(query)}`}
-          target="_blank"
-          rel="noreferrer"
-        >
+      <div className="capture-place-links">
+        <a className="chip" href={mapLink(query)} target="_blank" rel="noreferrer">
           지도에서 보기
         </a>
+        {place && (
+          <a className="chip" href={mapLink(place)} target="_blank" rel="noreferrer">
+            주소로 보기
+          </a>
+        )}
       </div>
     </div>
   )
