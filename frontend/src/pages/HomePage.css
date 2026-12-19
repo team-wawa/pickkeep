@@ -5,10 +5,48 @@
   gap: 14px;
 }
 
-.home-day-nav {
+.home-week {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+}
+.home-week-day {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 2px;
+  padding: 6px 0;
+  border: 0;
+  border-radius: var(--r-btn);
+  background: transparent;
+  color: var(--c-text);
+  font: inherit;
+  cursor: pointer;
+}
+.home-week-day.is-on {
+  background: var(--c-primary);
+  color: #fff;
+}
+.home-week-name {
+  font-size: 12px;
+  color: var(--c-text-sub);
+}
+.home-week-day.is-on .home-week-name {
+  color: #fff;
+}
+.home-week-num {
+  font-size: 15px;
+  font-weight: 600;
+}
+.home-week-dots {
+  min-height: 12px;
+  font-size: 10px;
+  line-height: 12px;
+  letter-spacing: -1px;
+  color: var(--c-primary-text);
+}
+.home-week-day.is-on .home-week-dots {
+  color: #fff;
 }
 
 .home-day-label {
