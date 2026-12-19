@@ -17,13 +17,13 @@ import {
 } from '../utils/date'
 import './HomePage.css'
 
-const DAY_COUNT = 8 // 오늘 + 7일
+const DAY_COUNT = 8 // 쿠폰 만료 범위: 오늘 + 7일
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 
 // 홈 = 대시보드 (US-19). 모양은 docs/design/screens/01-home.png
 // - 맨 위: 알림이 꺼져 있으면 알림 켜기 안내 (US-09, PushBanner)
-// - 오늘: 오늘부터 7일 뒤까지 요일 줄에서 날짜를 골라 그날 일정 보기 (옆으로 밀어도 넘어감, 일정 있는 날은 점)
-// - 이번 주 일정: 월~일 (접기·펼치기, 처음엔 접힌 채로 시작)
+// - 오늘: 이번 주 일~토 요일 줄에서 날짜를 골라 그날 일정 보기 (처음엔 오늘, 옆으로 밀어도 넘어감, 일정 있는 날은 점)
+// - 이번 주 일정: 일~토 (접기·펼치기, 처음엔 접힌 채로 시작)
 // - 7일 안에 만료되는 쿠폰: expiry 행동
 // - 공유 중인 공지: 다음 기한과 완료 인원
 // 카드가 없는 칸은 "…없어요"로 알려 준다. 모든 목록은 시간 순. 지난 일정은 회색, 완료한 일정은 파란색
@@ -97,14 +97,14 @@ export default function HomePage() {
   )
 }
 
-// 오늘부터 하루씩 넘겨 보기
+// 이번 주 일~토 중 하루를 골라 보기. 처음엔 오늘이 골라져 있다
 function DaySlider({ actions, today, now }) {
-  const [index, setIndex] = useState(0)
+  const [index, setIndex] = useState(() => today.getDay())
   const [touchX, setTouchX] = useState(null)
-  const days = Array.from({ length: DAY_COUNT }, (_, i) => addDays(today, i))
+  const days = Array.from({ length: 7 }, (_, i) => addDays(startOfWeek(today), i))
   const day = days[index]
   const items = actions.filter((a) => a.datetime && isSameDay(a.datetime, day))
-  const go = (n) => setIndex(Math.max(0, Math.min(DAY_COUNT - 1, n)))
+  const go = (n) => setIndex(Math.max(0, Math.min(days.length - 1, n)))
 
   function onTouchEnd(e) {
     if (touchX == null) return
@@ -118,15 +118,14 @@ function DaySlider({ actions, today, now }) {
     <section className="stack">
       <h2 className="section-title">오늘</h2>
 
-      <div className="home-week" role="tablist" aria-label="날짜 고르기">
+      <div className="home-week" role="group" aria-label="날짜 고르기">
         {days.map((d, i) => {
           const n = actions.filter((a) => a.datetime && isSameDay(a.datetime, d)).length
           return (
             <button
               key={i}
               type="button"
-              role="tab"
-              aria-selected={i === index}
+              aria-pressed={i === index}
               aria-label={`${formatDay(d)} 일정 ${n}개`}
               className={`home-week-day${i === index ? ' is-on' : ''}`}
               onClick={() => go(i)}
@@ -144,12 +143,12 @@ function DaySlider({ actions, today, now }) {
       <div
         className="stack"
         role="region"
-        aria-label="오늘부터 7일 일정"
+        aria-label="고른 날 일정"
         onTouchStart={(e) => setTouchX(e.touches[0].clientX)}
         onTouchEnd={onTouchEnd}
       >
-        <div className={`home-day-label${index === 0 ? ' is-today' : ''}`}>
-          {dayLabel(index, day)}
+        <div className={`home-day-label${isSameDay(day, today) ? ' is-today' : ''}`}>
+          {dayLabel(day, today)}
         </div>
         {items.length === 0 ? (
           <div className="empty">일정이 없어요</div>
@@ -234,9 +233,10 @@ function useNow() {
   return now
 }
 
-function dayLabel(index, day) {
-  if (index === 0) return `오늘 · ${formatDay(day)}`
-  if (index === 1) return `내일 · ${formatDay(day)}`
+function dayLabel(day, today) {
+  if (isSameDay(day, today)) return `오늘 · ${formatDay(day)}`
+  if (isSameDay(day, addDays(today, 1))) return `내일 · ${formatDay(day)}`
+  if (isSameDay(day, addDays(today, -1))) return `어제 · ${formatDay(day)}`
   return formatDay(day)
 }
 

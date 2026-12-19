@@ -45,11 +45,10 @@ export function addDays(date, n) {
   return d
 }
 
-// 그 주 월요일 0시
+// 그 주 일요일 0시 (한 주 = 일~토)
 export function startOfWeek(date) {
   const d = startOfDay(date)
-  const fromMonday = (d.getDay() + 6) % 7
-  return addDays(d, -fromMonday)
+  return addDays(d, -d.getDay())
 }
 
 export function isSameDay(a, b) {
