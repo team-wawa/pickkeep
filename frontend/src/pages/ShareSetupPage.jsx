@@ -29,9 +29,17 @@ export default function ShareSetupPage() {
     setNotice('')
     try {
       const { url } = await createShare(captureId, { includeAccount })
-      await navigator.clipboard.writeText(url).catch(() => {})
-      setNotice('링크를 복사했어요. 단톡방에 붙여넣어 주세요')
-      setTimeout(goBack, 1200)
+      // 링크는 만들어졌지만 복사가 막힐 때가 있다 (아이폰 사파리는 기다린 뒤 복사를 막기도 함)
+      const copied = await navigator.clipboard
+        .writeText(url)
+        .then(() => true)
+        .catch(() => false)
+      setNotice(
+        copied
+          ? '링크를 복사했어요. 단톡방에 붙여넣어 주세요'
+          : '링크를 만들었어요. 원본 상세에서 [공유 링크 복사]를 눌러 주세요',
+      )
+      setTimeout(goBack, copied ? 1200 : 2500)
     } catch {
       setNotice('링크를 만들지 못했어요. 잠시 뒤 다시 해 주세요')
       setMaking(false)
