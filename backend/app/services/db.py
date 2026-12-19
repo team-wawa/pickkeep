@@ -98,7 +98,7 @@ def list_actions_in_range(user_id: str, start: datetime, end: datetime) -> list[
     response = (
         get_client()
         .table("actions")
-        .select("*, captures(title)")
+        .select("*, captures(title, category)")  # category: 쿠폰 탭이 기프티콘만 고르게 (#127)
         .eq("user_id", user_id)
         .gte("datetime", start.isoformat())
         .lt("datetime", end.isoformat())

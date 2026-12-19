@@ -601,7 +601,7 @@ Authorization: Bearer <익명 로그인 토큰>
     "notify_at": null,
     "lead_time_minutes": 1440,
     "confidence": "medium",
-    "captures": { "title": "겨울 캠프 참가자 모집" }
+    "captures": { "title": "겨울 캠프 참가자 모집", "category": "notice" }
   }
 ]
 ```

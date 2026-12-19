@@ -49,10 +49,10 @@ class ListActionsInRangeTest(unittest.TestCase):
         self.assertIn(("lt", "datetime", "2026-12-14T00:00:00+09:00"), calls)
         self.assertIn(("order", "datetime"), calls)
 
-    def test_캡처_제목도_같이_가져옴(self):
+    def test_캡처_제목과_종류도_같이_가져옴(self):
         _, calls = self.run_query([])
         selects = [c[1] for c in calls if c[0] == "select"]
-        self.assertTrue(any("captures(title)" in s for s in selects))
+        self.assertTrue(any("captures(title, category)" in s for s in selects))
 
     def test_결과가_없으면_빈_목록(self):
         result, _ = self.run_query(None)
@@ -75,7 +75,7 @@ class ActionResponseTest(unittest.TestCase):
         "confidence": "medium",
         "evidence": "참가비는 12/12까지",
         "quick_actions": [{"type": "copy", "label": "계좌번호 복사", "value": "000-00"}],
-        "captures": {"title": "겨울 캠프 참가자 모집"},
+        "captures": {"title": "겨울 캠프 참가자 모집", "category": "notice"},
     }
 
     def test_목록에_필요한_칸만_보냄(self):
@@ -84,12 +84,15 @@ class ActionResponseTest(unittest.TestCase):
         self.assertNotIn("evidence", item)
         self.assertNotIn("user_id", item)
 
-    def test_캡처_제목(self):
-        self.assertEqual(to_action_response(self.ROW)["captures"], {"title": "겨울 캠프 참가자 모집"})
+    def test_캡처_제목과_종류(self):
+        self.assertEqual(
+            to_action_response(self.ROW)["captures"],
+            {"title": "겨울 캠프 참가자 모집", "category": "notice"},
+        )
 
     def test_캡처가_없어도_빈_제목(self):
         row = {**self.ROW, "captures": None}
-        self.assertEqual(to_action_response(row)["captures"], {"title": ""})
+        self.assertEqual(to_action_response(row)["captures"], {"title": "", "category": None})
 
     def test_신뢰도_포함(self):
         self.assertEqual(to_action_response(self.ROW)["confidence"], "medium")
