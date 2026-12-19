@@ -9,7 +9,7 @@ import './AddPage.css'
 // + 탭 (US-01 캡처 여러 장 올리기, US-02 텍스트 붙여넣기). 모양은 docs/design/screens/03-add.png
 // - 사진을 고르면 한 장씩 분석. 장마다 대기 / 분석 중 / 완료 / 실패
 // - 완료를 누르면 원본 상세, 실패를 누르면 직접 입력
-// - 약속은 약속 등록 화면으로
+// - 직접 등록: 할 일은 직접 입력 화면, 약속은 약속 등록 화면으로
 export default function AddPage() {
   const { items, addFiles } = useUploads()
   const [overNotice, setOverNotice] = useState('')
@@ -55,6 +55,12 @@ export default function AddPage() {
 
       <section className="add-section">
         <h2 className="section-title">직접 등록</h2>
+        <Link to={paths.manualEntry} className="add-item add-item-big">
+          <div className="add-item-text">
+            <div className="add-item-title">할 일 직접 등록하기 ›</div>
+            <div className="muted">캡처 없이 제목·날짜만 적어서 할 일을 만들어요</div>
+          </div>
+        </Link>
         <Link to={paths.appointmentNew} className="add-item add-item-big">
           <div className="add-item-text">
             <div className="add-item-title">약속 직접 등록하기 ›</div>
