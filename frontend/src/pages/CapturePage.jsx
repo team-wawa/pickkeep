@@ -63,6 +63,7 @@ export default function CapturePage() {
           <EditableText
             label="제목"
             value={capture.title}
+            maxLength={200}
             className="capture-title"
             onSave={(v) => saveField('title', v)}
           />
@@ -147,7 +148,8 @@ function HeadSub({ capture }) {
 }
 
 // 눌러서 바로 고치는 글자. Enter(한 줄일 때)나 다른 곳을 누르면 저장, Esc는 취소
-function EditableText({ label, value, className, multiline = false, onSave }) {
+// maxLength: 서버 글자 수 제한 (넘으면 422로 저장 실패)
+function EditableText({ label, value, className, multiline = false, maxLength, onSave }) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(value)
   const [error, setError] = useState('')
@@ -184,6 +186,7 @@ function EditableText({ label, value, className, multiline = false, onSave }) {
         aria-label={`${label} 수정`}
         rows={multiline ? 3 : undefined}
         value={draft}
+        maxLength={maxLength}
         autoFocus
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={onKeyDown}
