@@ -14,6 +14,7 @@ export const TYPE_OPTIONS = [
   ['event', '행사·일정'],
   ['appointment', '약속'],
   ['expiry', '만료'],
+  ['visit', '방문'],
   ['other', '기타'],
 ]
 
