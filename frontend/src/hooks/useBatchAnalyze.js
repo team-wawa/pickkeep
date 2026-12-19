@@ -1,9 +1,11 @@
 import { useRef, useState } from 'react'
 import { analyzeScreenshot } from '../api/analyze'
 
-const MAX_FILES = 20
+export const MAX_FILES = 20
 
 // 캡처 여러 장을 한 장씩 차례로 분석한다 (US-01)
+// 화면을 옮겨도 목록과 진행이 이어지도록 UploadsProvider(App 맨 위)에서 한 번만 쓴다.
+// 화면에서는 hooks/uploadsContext.js 의 useUploads()로 꺼내 쓴다.
 // items: [{ id, file, preview, status: waiting|analyzing|done|failed, title, actionCount, captureId, error }]
 export function useBatchAnalyze() {
   const [items, setItems] = useState([])
@@ -37,9 +39,10 @@ export function useBatchAnalyze() {
     running.current = false
   }
 
+  // 사진을 목록에 넣고 분석 시작. 한 번에 MAX_FILES장까지만 받고, 넘친 장수를 돌려준다
   function addFiles(fileList) {
-    const files = [...fileList].slice(0, MAX_FILES)
-    const added = files.map((file) => ({
+    const all = [...fileList]
+    const added = all.slice(0, MAX_FILES).map((file) => ({
       id: nextId.current++,
       file,
       preview: URL.createObjectURL(file),
@@ -49,7 +52,8 @@ export function useBatchAnalyze() {
     setItems((list) => [...added, ...list])
     queue.current.push(...added)
     run()
+    return all.length - added.length
   }
 
-  return { items, addFiles, maxFiles: MAX_FILES }
+  return { items, addFiles }
 }

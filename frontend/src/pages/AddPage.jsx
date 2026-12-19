@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { analyzeText } from '../api/analyze'
-import { useBatchAnalyze } from '../hooks/useBatchAnalyze'
+import { MAX_FILES } from '../hooks/useBatchAnalyze'
+import { useUploads } from '../hooks/uploadsContext'
 import { paths } from '../routes'
 import './AddPage.css'
 
@@ -10,7 +11,7 @@ import './AddPage.css'
 // - 완료를 누르면 원본 상세, 실패를 누르면 직접 입력
 // - 약속은 약속 등록 화면으로
 export default function AddPage() {
-  const { items, addFiles, maxFiles } = useBatchAnalyze()
+  const { items, addFiles } = useUploads()
   const doneCount = items.filter((it) => it.status === 'done' || it.status === 'failed').length
 
   return (
@@ -21,7 +22,7 @@ export default function AddPage() {
         <h2 className="section-title">캡처 올리기</h2>
         <label className="btn btn-ghost add-picker">
           <span>사진 선택하기</span>
-          <span className="muted">한 번에 최대 {maxFiles}장</span>
+          <span className="muted">한 번에 최대 {MAX_FILES}장</span>
           <input
             type="file"
             accept="image/*"

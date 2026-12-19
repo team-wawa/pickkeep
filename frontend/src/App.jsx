@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router-dom'
 import TabLayout from './layouts/TabLayout'
+import UploadsProvider from './components/UploadsProvider'
 import HomePage from './pages/HomePage'
 import CalendarPage from './pages/CalendarPage'
 import AddPage from './pages/AddPage'
@@ -19,29 +20,32 @@ import NotFoundPage from './pages/NotFoundPage'
 // 화면 목록과 이동 흐름: docs/frontend-architecture.md 3·4장
 export default function App() {
   return (
-    <Routes>
-      {/* 하단 탭 바가 있는 화면 */}
-      <Route element={<TabLayout />}>
-        <Route index element={<HomePage />} />
-        <Route path="calendar" element={<CalendarPage />} />
-        <Route path="add" element={<AddPage />} />
-        <Route path="places" element={<PlacesPage />} />
-        <Route path="coupons" element={<CouponsPage />} />
-      </Route>
+    // UploadsProvider: + 탭 업로드 목록을 화면 이동과 상관없이 유지
+    <UploadsProvider>
+      <Routes>
+        {/* 하단 탭 바가 있는 화면 */}
+        <Route element={<TabLayout />}>
+          <Route index element={<HomePage />} />
+          <Route path="calendar" element={<CalendarPage />} />
+          <Route path="add" element={<AddPage />} />
+          <Route path="places" element={<PlacesPage />} />
+          <Route path="coupons" element={<CouponsPage />} />
+        </Route>
 
-      {/* 하단 탭 바가 없는 화면 (뒤로 버튼으로 돌아간다) */}
-      <Route path="add/appointment" element={<AppointmentNewPage />} />
-      <Route path="add/manual" element={<ManualEntryPage />} />
-      <Route path="captures/:captureId" element={<CapturePage />} />
-      <Route path="captures/:captureId/actions/new" element={<ActionNewPage />} />
-      <Route path="actions/:actionId/edit" element={<ActionEditPage />} />
-      <Route path="actions/:actionId/compare" element={<AccountComparePage />} />
-      <Route path="captures/:captureId/share" element={<ShareSetupPage />} />
+        {/* 하단 탭 바가 없는 화면 (뒤로 버튼으로 돌아간다) */}
+        <Route path="add/appointment" element={<AppointmentNewPage />} />
+        <Route path="add/manual" element={<ManualEntryPage />} />
+        <Route path="captures/:captureId" element={<CapturePage />} />
+        <Route path="captures/:captureId/actions/new" element={<ActionNewPage />} />
+        <Route path="actions/:actionId/edit" element={<ActionEditPage />} />
+        <Route path="actions/:actionId/compare" element={<AccountComparePage />} />
+        <Route path="captures/:captureId/share" element={<ShareSetupPage />} />
 
-      {/* 공유 열람: 로그인 없이 링크로만 여는 화면 */}
-      <Route path="s/:token" element={<ShareViewPage />} />
+        {/* 공유 열람: 로그인 없이 링크로만 여는 화면 */}
+        <Route path="s/:token" element={<ShareViewPage />} />
 
-      <Route path="*" element={<NotFoundPage />} />
-    </Routes>
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+    </UploadsProvider>
   )
 }
