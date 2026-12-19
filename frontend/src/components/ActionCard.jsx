@@ -191,7 +191,8 @@ function CapacityRow({ action, saving, onSave }) {
   const [capacity, setCapacity] = useState(action.capacity ?? '')
 
   function saveCapacity() {
-    const value = capacity === '' ? null : Number(capacity)
+    const value = toCapacity(capacity)
+    if (value === undefined) return setCapacity(action.capacity ?? '') // 잘못된 값은 되돌림
     if (value !== action.capacity) onSave(value)
   }
 
