@@ -4,9 +4,12 @@
 - 보냄: 공지 제목·요약, 행동(종류·제목·날짜·메모·실행 버튼·참여 인원·완료한 사람)
 - 안 보냄: 원본 이미지, 근거 문장, 주최자, AI 원본, 사용자 id
 - 계좌번호 복사 버튼은 공유할 때 "계좌번호도 함께 공유하기"를 고른 경우에만
+- 계좌번호를 공유하지 않으면 제목·요약·메모 글 속 계좌번호도 ***로 가린다 (#138)
 """
 
 from datetime import datetime, timezone
+
+from app.services.account_mask import mask_account_numbers
 
 
 def is_expired(share: dict, now: datetime | None = None) -> bool:
@@ -66,6 +69,8 @@ def to_shared_page(capture: dict, share: dict, checks: list[dict]) -> dict:
     checks: share_store.list_done_checks() 결과 (완료 상태인 체크만, 먼저 체크한 순서)
     """
     include_account = bool((share.get("include_fields") or {}).get("account"))
+    # 계좌번호를 공유하지 않으면 글 속 계좌번호도 가린다 (#138)
+    text = (lambda value: value) if include_account else mask_account_numbers
     checked_by: dict[str, list[str]] = {}
     for check in checks:
         checked_by.setdefault(check["action_id"], []).append(check["nickname"])
@@ -76,13 +81,17 @@ def to_shared_page(capture: dict, share: dict, checks: list[dict]) -> dict:
             {
                 "id": action["id"],
                 "action_type": action.get("action_type"),
-                "title": action.get("title"),
+                "title": text(action.get("title")),
                 "datetime": action.get("datetime"),
                 "all_day": bool(action.get("all_day")),
-                "note": _note(action),
+                "note": text(_note(action)),
                 "quick_actions": public_quick_actions(action.get("quick_actions"), include_account),
                 "capacity": action.get("capacity"),
                 "checked_by": checked_by.get(action["id"], []),
             }
         )
-    return {"title": capture.get("title") or "", "summary": capture.get("summary") or "", "actions": actions}
+    return {
+        "title": text(capture.get("title") or ""),
+        "summary": text(capture.get("summary") or ""),
+        "actions": actions,
+    }
