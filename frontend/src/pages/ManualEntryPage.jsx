@@ -37,11 +37,11 @@ const ACTION_TYPES = [
 ]
 
 let nextId = 1
-const newTodo = () => ({
+const newTodo = (date = '') => ({
   id: nextId++,
   title: '',
   actionType: 'submission',
-  date: '',
+  date,
   time: '',
   allDay: false,
 })
