@@ -8,7 +8,7 @@ import './AddPage.css'
 
 // + 탭 (US-01 캡처 여러 장 올리기, US-02 텍스트 붙여넣기). 모양은 docs/design/screens/03-add.png
 // - 사진을 고르면 한 장씩 분석. 장마다 대기 / 분석 중 / 완료 / 실패
-// - 완료를 누르면 원본 상세, 실패를 누르면 직접 입력
+// - 완료를 누르면 원본 상세, 실패를 누르면 직접 입력(실패한 사진을 같이 보여 줌), 실패에는 [다시 시도]
 // - 직접 등록: 할 일은 직접 입력 화면, 약속은 약속 등록 화면으로
 export default function AddPage() {
   const { items, addFiles } = useUploads()
@@ -81,6 +81,7 @@ const STATUS = {
 
 // 올린 캡처 한 장
 function UploadItem({ item }) {
+  const { retry } = useUploads()
   const status = STATUS[item.status]
   const body = (
     <>
@@ -109,9 +110,18 @@ function UploadItem({ item }) {
   }
   if (item.status === 'failed') {
     return (
-      <Link to={paths.manualEntry} className="add-item">
-        {body}
-      </Link>
+      <div className="add-item add-item-failed">
+        <Link
+          to={paths.manualEntry}
+          state={{ imageUrl: item.preview, uploadId: item.id }}
+          className="add-item-link"
+        >
+          {body}
+        </Link>
+        <button type="button" className="btn btn-ghost add-retry" onClick={() => retry(item.id)}>
+          다시 시도
+        </button>
+      </div>
     )
   }
   return <div className="add-item">{body}</div>

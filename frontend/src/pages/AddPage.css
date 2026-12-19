@@ -67,6 +67,20 @@
   font-size: 11px;
   color: var(--c-text-sub);
 }
+.add-item-failed {
+  flex-direction: column;
+  align-items: stretch;
+}
+.add-item-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: inherit;
+  text-decoration: none;
+}
+.add-retry {
+  min-height: 36px;
+}
 .add-failed {
   color: var(--c-danger);
 }

@@ -6,6 +6,7 @@ export const MAX_FILES = 20
 // 캡처 여러 장을 한 장씩 차례로 분석한다 (US-01)
 // 화면을 옮겨도 목록과 진행이 이어지도록 UploadsProvider(App 맨 위)에서 한 번만 쓴다.
 // 화면에서는 hooks/uploadsContext.js 의 useUploads()로 꺼내 쓴다.
+// retry(id): 실패한 사진 다시 분석, markManualSaved(id, 결과): 직접 입력으로 저장한 사진을 완료로 바꿈
 // items: [{ id, file, preview, status: waiting|analyzing|done|failed, title, actionCount, captureId, error }]
 export function useBatchAnalyze() {
   const [items, setItems] = useState([])
@@ -55,5 +56,25 @@ export function useBatchAnalyze() {
     return all.length - added.length
   }
 
-  return { items, addFiles }
+  // 실패한 사진을 다시 분석한다. 대기 줄 맨 뒤에 넣는다
+  function retry(id) {
+    const it = items.find((x) => x.id === id)
+    if (!it || it.status !== 'failed') return
+    update(id, { status: 'waiting', error: undefined })
+    queue.current.push(it)
+    run()
+  }
+
+  // 직접 입력으로 저장했으면 그 사진은 실패가 아니라 완료로 바꾼다
+  function markManualSaved(id, { title, actionCount, captureId }) {
+    update(id, {
+      status: 'done',
+      title,
+      actionCount,
+      captureId: captureId ?? null,
+      error: undefined,
+    })
+  }
+
+  return { items, addFiles, retry, markManualSaved }
 }
