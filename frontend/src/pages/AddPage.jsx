@@ -1,26 +1,183 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import UploadForm from '../components/UploadForm'
-import ActionList from '../components/ActionList'
-import { useAnalyze } from '../hooks/useAnalyze'
+import { analyzeText } from '../api/analyze'
+import { MAX_FILES } from '../hooks/useBatchAnalyze'
+import { useUploads } from '../hooks/uploadsContext'
 import { paths } from '../routes'
+import './AddPage.css'
 
-// + 탭 (US-01 캡처 올리기)
-// 지금은 #7에서 만든 업로드 화면을 그대로 옮겨 둔 상태.
-// 목업대로 만들 때 추가할 것: 텍스트 붙여넣기(US-02), 약속 등록 링크(US-10),
-// 분석 실패한 캡처의 직접 입력 링크, 분석 후 원본 상세로 이동
+// + 탭 (US-01 캡처 여러 장 올리기, US-02 텍스트 붙여넣기). 모양은 docs/design/screens/03-add.png
+// - 사진을 고르면 한 장씩 분석. 장마다 대기 / 분석 중 / 완료 / 실패
+// - 완료를 누르면 원본 상세, 실패를 누르면 직접 입력
+// - 약속은 약속 등록 화면으로
 export default function AddPage() {
-  const { loading, result, error, analyze } = useAnalyze()
+  const { items, addFiles } = useUploads()
+  const [overNotice, setOverNotice] = useState('')
+  const doneCount = items.filter((it) => it.status === 'done' || it.status === 'failed').length
 
   return (
+    <div className="add">
+      <h1 className="page-title">추가하기</h1>
+
+      <section className="add-section">
+        <h2 className="section-title">캡처 올리기</h2>
+        <label className="btn btn-ghost add-picker">
+          <span>사진 선택하기</span>
+          <span className="muted">한 번에 최대 {MAX_FILES}장</span>
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            hidden
+            onChange={(e) => {
+              const skipped = addFiles(e.target.files)
+              setOverNotice(
+                skipped > 0
+                  ? `${MAX_FILES}장까지만 올렸어요. 나머지 ${skipped}장은 다시 골라 주세요`
+                  : '',
+              )
+              e.target.value = '' // 같은 사진을 다시 골라도 동작하게
+            }}
+          />
+        </label>
+        {overNotice && <div className="add-notice">{overNotice}</div>}
+        {items.length > 0 && (
+          <div className="muted">
+            {items.length}장 중 {doneCount}장 완료
+          </div>
+        )}
+        {items.map((it) => (
+          <UploadItem key={it.id} item={it} />
+        ))}
+      </section>
+
+      <TextPaste />
+
+      <section className="add-section">
+        <h2 className="section-title">약속</h2>
+        <Link to={paths.appointmentNew} className="add-item add-item-big">
+          <div className="add-item-text">
+            <div className="add-item-title">약속 직접 등록하기 ›</div>
+            <div className="muted">날짜·시간·동네를 적으면 같은 동네 저장 장소를 추천해 드려요</div>
+          </div>
+        </Link>
+      </section>
+    </div>
+  )
+}
+
+const STATUS = {
+  waiting: { label: '대기', cls: 'is-waiting' },
+  analyzing: { label: '분석 중', cls: 'is-analyzing' },
+  done: { label: '완료', cls: 'is-done' },
+  failed: { label: '실패', cls: 'is-failed' },
+}
+
+// 올린 캡처 한 장
+function UploadItem({ item }) {
+  const status = STATUS[item.status]
+  const body = (
     <>
-      <h1>캡처 한 장으로 끝내는 일정 정리</h1>
-      <UploadForm onSubmit={analyze} loading={loading} />
-      {error && <p className="error">{error}</p>}
-      {result && <ActionList result={result} />}
-      <nav className="placeholder-links">
-        <Link to={paths.appointmentNew}>약속 등록 →</Link>
-        <Link to={paths.manualEntry}>직접 입력 (분석 실패한 캡처) →</Link>
-      </nav>
+      <img className="add-thumb" src={item.preview} alt="" />
+      <div className="add-item-text">
+        <div className="add-item-title">{item.title || item.name}</div>
+        {item.status === 'done' && (
+          <div className="muted">
+            할 일 {item.actionCount}개{item.captureId && ' · 결과 보기 ›'}
+          </div>
+        )}
+        {item.status === 'failed' && (
+          <div className="muted add-failed">분석에 실패했어요 · 직접 입력 ›</div>
+        )}
+      </div>
+      <span className={`add-status ${status.cls}`}>{status.label}</span>
     </>
+  )
+
+  if (item.status === 'done' && item.captureId) {
+    return (
+      <Link to={paths.capture(item.captureId)} className="add-item">
+        {body}
+      </Link>
+    )
+  }
+  if (item.status === 'failed') {
+    return (
+      <Link to={paths.manualEntry} className="add-item">
+        {body}
+      </Link>
+    )
+  }
+  return <div className="add-item">{body}</div>
+}
+
+// 텍스트 붙여넣기 (US-02)
+function TextPaste() {
+  const [text, setText] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [result, setResult] = useState(null)
+  const [error, setError] = useState('')
+
+  async function analyze() {
+    setLoading(true)
+    setError('')
+    setResult(null)
+    try {
+      setResult(await analyzeText(text))
+    } catch (e) {
+      setError(e.message || '분석에 실패했어요')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const resultBody = result && (
+    <>
+      <div className="add-thumb add-thumb-text">텍스트</div>
+      <div className="add-item-text">
+        <div className="add-item-title">{result.source?.title || '제목 없음'}</div>
+        <div className="muted">
+          할 일 {result.actions?.length ?? 0}개{result.capture_id && ' · 결과 보기 ›'}
+        </div>
+      </div>
+      <span className="add-status is-done">완료</span>
+    </>
+  )
+
+  return (
+    <section className="add-section">
+      <h2 className="section-title">텍스트 붙여넣기</h2>
+      <label htmlFor="add-paste" className="muted">
+        카톡 공지를 복사해 붙여넣으면 캡처처럼 정리해 드려요
+      </label>
+      <textarea
+        id="add-paste"
+        className="input add-paste"
+        rows={4}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+      />
+      <button
+        type="button"
+        className="btn btn-primary"
+        disabled={!text.trim() || loading}
+        onClick={analyze}
+      >
+        {loading ? '분석 중…' : '분석하기'}
+      </button>
+      {error && <div className="error add-small">{error}</div>}
+      {result && (
+        <>
+          <div className="add-result-title">정리한 공지</div>
+          {result.capture_id ? (
+            <Link to={paths.capture(result.capture_id)} className="add-item">
+              {resultBody}
+            </Link>
+          ) : (
+            <div className="add-item">{resultBody}</div>
+          )}
+        </>
+      )}
+    </section>
   )
 }
