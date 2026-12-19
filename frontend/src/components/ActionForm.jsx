@@ -70,6 +70,7 @@ export default function ActionForm({ initial = {}, submitLabel, saving, onSubmit
         <label htmlFor="af-title">제목</label>
         <input
           id="af-title"
+          maxLength={200}
           className="input"
           placeholder="예: 보증금 환불 신청하기"
           value={title}
