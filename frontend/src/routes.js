@@ -10,8 +10,9 @@ export const paths = {
   coupons: '/coupons',
 
   // + 탭에서 들어가는 화면
-  appointmentNew: '/add/appointment', // 약속 등록 (US-10)
-  manualEntry: '/add/manual', // 직접 입력 (분석 실패한 캡처)
+  manualEntry: '/add/manual', // 직접 등록 (할 일·약속) · 직접 입력 (분석 실패한 캡처)
+  // 직접 등록 화면을 종류 "약속"으로 연다 (US-10). date: 'YYYY-MM-DD' 를 주면 그 날로 채운다
+  appointmentNew: (date) => `/add/manual?type=appointment${date ? `&date=${date}` : ''}`,
 
   // 원본 상세와 그 안에서 들어가는 화면
   capture: (captureId) => `/captures/${captureId}`,

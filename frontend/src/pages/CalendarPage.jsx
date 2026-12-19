@@ -188,7 +188,7 @@ export default function CalendarPage() {
                 <Link className="chip" to={`${paths.manualEntry}?date=${dateParam(selected)}`}>
                   이 날 할 일 추가
                 </Link>
-                <Link className="chip" to={`${paths.appointmentNew}?date=${dateParam(selected)}`}>
+                <Link className="chip" to={paths.appointmentNew(dateParam(selected))}>
                   이 날 약속 추가
                 </Link>
               </div>

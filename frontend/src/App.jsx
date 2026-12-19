@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import TabLayout from './layouts/TabLayout'
 import UploadsProvider from './components/UploadsProvider'
 import HomePage from './pages/HomePage'
@@ -6,7 +6,6 @@ import CalendarPage from './pages/CalendarPage'
 import AddPage from './pages/AddPage'
 import PlacesPage from './pages/PlacesPage'
 import CouponsPage from './pages/CouponsPage'
-import AppointmentNewPage from './pages/AppointmentNewPage'
 import ManualEntryPage from './pages/ManualEntryPage'
 import CapturePage from './pages/CapturePage'
 import ActionNewPage from './pages/ActionNewPage'
@@ -15,6 +14,7 @@ import AccountComparePage from './pages/AccountComparePage'
 import ShareSetupPage from './pages/ShareSetupPage'
 import ShareViewPage from './pages/ShareViewPage'
 import NotFoundPage from './pages/NotFoundPage'
+import { paths } from './routes'
 
 // 화면 주소 목록. 주소 이름은 routes.js 와 같게 맞춘다.
 // 화면 목록과 이동 흐름: docs/frontend-architecture.md 3·4장
@@ -33,7 +33,8 @@ export default function App() {
         </Route>
 
         {/* 하단 탭 바가 없는 화면 (뒤로 버튼으로 돌아간다) */}
-        <Route path="add/appointment" element={<AppointmentNewPage />} />
+        {/* 예전 약속 등록 주소: 직접 등록 화면을 "약속"이 골라진 채로 연다 */}
+        <Route path="add/appointment" element={<Navigate to={paths.appointmentNew()} replace />} />
         <Route path="add/manual" element={<ManualEntryPage />} />
         <Route path="captures/:captureId" element={<CapturePage />} />
         <Route path="captures/:captureId/actions/new" element={<ActionNewPage />} />

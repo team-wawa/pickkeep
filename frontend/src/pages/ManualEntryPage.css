@@ -42,6 +42,11 @@
   font-weight: 700;
 }
 
+.manual-hint {
+  margin: 0;
+  font-size: 13px;
+}
+
 .manual-textarea {
   padding: 10px 12px;
   resize: vertical;
