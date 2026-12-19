@@ -63,6 +63,23 @@ class DateTest(unittest.TestCase):
         self.assertEqual(action["confidence"], "high")
         self.assertEqual(warnings, [])
 
+    def test_시간대가_없으면_한국_시간을_붙여_저장(self):
+        # AI가 +09:00 을 빼먹어도 DB에 UTC 로 들어가 9시간 밀리지 않게 (#136)
+        action, warnings = run({"datetime": "2026-12-10T18:00:00"})
+        self.assertEqual(action["datetime"], "2026-12-10T18:00:00+09:00")
+        self.assertEqual(action["confidence"], "high")
+        self.assertEqual(warnings, [])
+
+    def test_날짜만_있으면_그날_0시_한국_시간(self):
+        action, _ = run({"datetime": "2026-12-10", "all_day": True})
+        self.assertEqual(action["datetime"], "2026-12-10T00:00:00+09:00")
+
+    def test_시간대가_있으면_그대로(self):
+        for value in ["2026-12-10T18:00:00+09:00", "2026-12-10T09:00:00Z"]:
+            with self.subTest(value=value):
+                action, _ = run({"datetime": value})
+                self.assertEqual(action["datetime"], value)
+
     def test_읽을_수_없는_날짜는_비움(self):
         action, warnings = run({"datetime": "다음 주 금요일"})
         self.assertIsNone(action["datetime"])
