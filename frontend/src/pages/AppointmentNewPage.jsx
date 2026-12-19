@@ -8,7 +8,7 @@ import { paths } from '../routes'
 import './AppointmentNewPage.css'
 
 // 약속 등록 (US-10). 모양은 docs/design/screens/15-appointment-new.png
-// 입력: 제목(선택), 날짜, 시간, 동네
+// 입력: 제목(선택), 날짜, 시간, 동네(선택). 제목이나 동네 중 하나는 있어야 저장
 // - 날짜는 주소의 ?date=YYYY-MM-DD 로 채울 수 있다 (캘린더 [이 날 약속 추가], US-22). 없거나 틀리면 오늘
 // - 제목을 비우면 "성수에서 약속"처럼 동네로 만든다
 // - "저장 장소에 있는 동네" 이름표를 누르면 동네 칸에 채운다
@@ -121,14 +121,13 @@ export default function AppointmentNewPage() {
       </div>
 
       <label className="field">
-        <span>동네</span>
+        <span>동네 (선택)</span>
         <input
           className="input"
           value={area}
           onChange={(e) => setArea(e.target.value)}
           placeholder="예: 성수"
           maxLength={50}
-          required
         />
       </label>
 
