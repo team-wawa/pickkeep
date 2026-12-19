@@ -21,10 +21,13 @@ ACTION_FIELDS = (
 
 
 def to_action_response(row: dict) -> dict:
-    """DB 행 1개 → 응답 1개. 캡처 제목은 captures.title 로 붙인다 (없으면 빈 문자열)."""
+    """DB 행 1개 → 응답 1개. 캡처 제목·종류는 captures 로 붙인다 (없으면 빈 제목, 종류 null).
+
+    종류(category)는 쿠폰 탭·홈 쿠폰 칸이 기프티콘 원본의 만료 행동만 고르는 데 쓴다 (#127).
+    """
     item = {field: row.get(field) for field in ACTION_FIELDS}
     capture = row.get("captures") or {}
-    item["captures"] = {"title": capture.get("title") or ""}
+    item["captures"] = {"title": capture.get("title") or "", "category": capture.get("category")}
     return item
 
 
