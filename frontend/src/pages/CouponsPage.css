@@ -1,0 +1,40 @@
+/* 쿠폰 보관함 (CouponsPage). 공통 모양은 styles/components.css */
+.coupons-page {
+  gap: 16px;
+}
+.coupons-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.coupons-summary-card {
+  padding: 12px 14px;
+}
+.coupons-summary-value {
+  margin-top: 4px;
+  font-size: 20px;
+  font-weight: 700;
+}
+.coupons-summary-value.is-danger {
+  color: var(--c-danger);
+}
+
+.card.coupon-card {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+.coupon-thumb {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  background: var(--c-subtle);
+}
+.coupon-body {
+  flex: 1;
+  min-width: 0;
+}
+.coupon-card.is-ended {
+  opacity: 0.6;
+}

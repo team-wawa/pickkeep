@@ -8,3 +8,11 @@ export function analyzeScreenshot(file) {
 
   return apiFetch('/analyze', { method: 'POST', body: formData })
 }
+
+// 붙여넣은 글을 분석한다. 결과 형식은 analyzeScreenshot과 같다.
+export function analyzeText(text) {
+  const formData = new FormData()
+  formData.append('text', text)
+
+  return apiFetch('/analyze', { method: 'POST', body: formData })
+}
