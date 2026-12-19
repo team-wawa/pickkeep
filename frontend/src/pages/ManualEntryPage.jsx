@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import BackButton from '../components/BackButton'
 import { useGoBack } from '../hooks/useGoBack'
+import { useUploads } from '../hooks/uploadsContext'
 import { saveManualCapture } from '../api/manual'
 import { paths } from '../routes'
 import './ManualEntryPage.css'
@@ -11,10 +12,10 @@ import './ManualEntryPage.css'
 // 주소: /add/manual
 // 보여주는 데이터: 실패한 캡처의 원본 이미지. 이전 화면이 navigate의 state로 넘겨 준다.
 //   이미지가 없으면(+ 탭에서 바로 들어온 경우) 이미지 칸을 숨기고 입력 칸만 보여준다
-//   ({ imageUrl: 화면에 보여줄 주소, imagePath: 서버에 저장된 경로 })
+//   ({ imageUrl: 화면에 보여줄 주소, imagePath: 서버에 저장된 경로, uploadId: + 탭 목록의 사진 번호 })
 // 입력: 종류(공지·약속·기프티콘·티켓·장소·기타), 제목, 설명(선택), 해야 할 일 여러 개
 // 만드는 데이터: 원본 1개 + 행동 여러 개 (근거 문장 빈칸, 신뢰도 high)
-// 저장 후: 이전 화면으로 돌아간다
+// 저장 후: + 탭 목록의 그 사진을 실패에서 완료로 바꾸고 이전 화면으로 돌아간다
 const CATEGORIES = [
   { value: 'notice', label: '공지' },
   { value: 'chat', label: '약속' },
@@ -51,6 +52,7 @@ const MAX_TODOS = 20
 export default function ManualEntryPage() {
   const { state } = useLocation()
   const goBack = useGoBack(paths.add)
+  const { markManualSaved } = useUploads()
   const [category, setCategory] = useState('notice')
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
@@ -73,13 +75,20 @@ export default function ManualEntryPage() {
     setSaving(true)
     setError('')
     try {
-      await saveManualCapture({
+      const saved = await saveManualCapture({
         imagePath: state?.imagePath,
         category,
         title: title.trim(),
         description: description.trim(),
         todos: filled.map((t) => ({ ...t, title: t.title.trim() })),
       })
+      if (state?.uploadId !== undefined) {
+        markManualSaved(state.uploadId, {
+          title: title.trim(),
+          actionCount: filled.length,
+          captureId: saved?.capture_id,
+        })
+      }
       goBack()
     } catch {
       setError('저장하지 못했어요')
