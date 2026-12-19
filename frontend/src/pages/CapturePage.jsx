@@ -270,11 +270,11 @@ function ShareBox({ captureId, share, onRefresh }) {
 }
 
 // 장소 원본: 행동 카드 대신 장소 정보
-// [지도에서 보기]는 "동네 + 가게 이름"으로 검색한다 (가게가 지도에 가게로 나오게).
-// 주소·위치가 있으면 [주소로 보기]를 하나 더 둔다 (지점이 여러 곳이거나 이름으로 안 찾아질 때)
+// [지도에서 보기]는 주소·위치가 있으면 주소로, 없으면 "동네 + 가게 이름"으로 검색한다
+// (저장 장소 탭·약속 추천과 같은 규칙, #124)
 function PlaceInfo({ capture }) {
   const place = capture.actions.find((a) => a.location)?.location
-  const query = [capture.areaTag, capture.title].filter(Boolean).join(' ')
+  const query = place || [capture.areaTag, capture.title].filter(Boolean).join(' ')
   const mapLink = (q) => `https://map.kakao.com/link/search/${encodeURIComponent(q)}`
   return (
     <div className="card card-lg">
