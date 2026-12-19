@@ -168,6 +168,7 @@ AI가 틀린 값을 줘도 백엔드가 한 번 더 걸러냅니다. (`backend/a
 | 날짜(`datetime`)가 없거나 `visit` | `lead_time_minutes`를 `null`로 (알림 없음) |
 | 날짜가 이미 지났거나 1년 넘게 남음 | `warnings`에 안내 추가, `confidence`를 `low`로 |
 | 날짜로 읽을 수 없는 `datetime` | `null`로 바꾸고 `warnings` 추가, `confidence`를 `low`로 |
+| 시간대가 없는 `datetime` (예: `2026-12-10T18:00:00`) | 한국 시간으로 보고 `+09:00`을 붙여 저장 (안 붙이면 DB가 UTC로 받아 9시간 밀림, #136) |
 | 계좌번호 복사 값에 숫자 10~16자리가 이어진 부분이 없음 | `warnings`에 안내 추가, `confidence`를 `low`로 |
 | AI 응답이 JSON으로 읽히지 않음 | 1번 다시 시도, 또 실패하면 "분석에 실패했어요" 오류 |
 
