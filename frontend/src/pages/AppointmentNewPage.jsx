@@ -12,7 +12,8 @@ import './AppointmentNewPage.css'
 // - 날짜는 주소의 ?date=YYYY-MM-DD 로 채울 수 있다 (캘린더 [이 날 약속 추가], US-22). 없거나 틀리면 오늘
 // - 제목을 비우면 "성수에서 약속"처럼 동네로 만든다
 // - "저장 장소에 있는 동네" 이름표를 누르면 동네 칸에 채운다
-// 저장 후: 같은 동네의 저장 장소를 추천으로 보여준다 → [확인]을 누르면 이전 화면
+// 저장 후: 동네를 적었으면 같은 동네의 저장 장소를 추천으로 보여준다 → [확인]을 누르면 이전 화면
+//          동네가 없으면 바로 이전 화면
 function todayText() {
   const d = new Date()
   const pad = (n) => String(n).padStart(2, '0')
@@ -30,6 +31,7 @@ function initialDate(param) {
 
 export default function AppointmentNewPage() {
   const [searchParams] = useSearchParams()
+  const goBack = useGoBack(paths.add)
   const [title, setTitle] = useState('')
   const [date, setDate] = useState(() => initialDate(searchParams.get('date')))
   const [time, setTime] = useState('')
@@ -60,9 +62,10 @@ export default function AppointmentNewPage() {
         title: title.trim() || `${trimmedArea}에서 약속`,
         date,
         time,
-        areaTag: trimmedArea,
+        areaTag: trimmedArea || null,
       })
-      setSaved(trimmedArea)
+      if (trimmedArea) setSaved(trimmedArea)
+      else goBack()
     } catch {
       setError('저장하지 못했어요')
     } finally {
