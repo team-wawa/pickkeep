@@ -8,11 +8,12 @@ import { paths } from '../routes'
 import './AppointmentNewPage.css'
 
 // 약속 등록 (US-10). 모양은 docs/design/screens/15-appointment-new.png
-// 입력: 제목(선택), 날짜, 시간, 동네
+// 입력: 제목(선택), 날짜, 시간, 동네(선택). 제목이나 동네 중 하나는 있어야 저장
 // - 날짜는 주소의 ?date=YYYY-MM-DD 로 채울 수 있다 (캘린더 [이 날 약속 추가], US-22). 없거나 틀리면 오늘
 // - 제목을 비우면 "성수에서 약속"처럼 동네로 만든다
 // - "저장 장소에 있는 동네" 이름표를 누르면 동네 칸에 채운다
-// 저장 후: 같은 동네의 저장 장소를 추천으로 보여준다 → [확인]을 누르면 이전 화면
+// 저장 후: 동네를 적었으면 같은 동네의 저장 장소를 추천으로 보여준다 → [확인]을 누르면 이전 화면
+//          동네가 없으면 바로 이전 화면
 function todayText() {
   const d = new Date()
   const pad = (n) => String(n).padStart(2, '0')
@@ -30,6 +31,7 @@ function initialDate(param) {
 
 export default function AppointmentNewPage() {
   const [searchParams] = useSearchParams()
+  const goBack = useGoBack(paths.add)
   const [title, setTitle] = useState('')
   const [date, setDate] = useState(() => initialDate(searchParams.get('date')))
   const [time, setTime] = useState('')
@@ -48,7 +50,8 @@ export default function AppointmentNewPage() {
 
   const areas = useMemo(() => [...new Set(places.map((p) => p.areaTag).filter(Boolean))], [places])
   const trimmedArea = area.trim()
-  const canSave = Boolean(date) && Boolean(trimmedArea) && !saving
+  const trimmedTitle = title.trim()
+  const canSave = Boolean(date) && Boolean(trimmedTitle || trimmedArea) && !saving
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -57,12 +60,13 @@ export default function AppointmentNewPage() {
     setError('')
     try {
       await createAppointment({
-        title: title.trim() || `${trimmedArea}에서 약속`,
+        title: trimmedTitle || `${trimmedArea}에서 약속`,
         date,
         time,
-        areaTag: trimmedArea,
+        areaTag: trimmedArea || null,
       })
-      setSaved(trimmedArea)
+      if (trimmedArea) setSaved(trimmedArea)
+      else goBack()
     } catch {
       setError('저장하지 못했어요')
     } finally {
@@ -117,14 +121,13 @@ export default function AppointmentNewPage() {
       </div>
 
       <label className="field">
-        <span>동네</span>
+        <span>동네 (선택)</span>
         <input
           className="input"
           value={area}
           onChange={(e) => setArea(e.target.value)}
           placeholder="예: 성수"
           maxLength={50}
-          required
         />
       </label>
 
@@ -141,7 +144,9 @@ export default function AppointmentNewPage() {
         </div>
       )}
 
-      {!trimmedArea && <p className="muted">동네를 적어야 저장할 수 있어요</p>}
+      {!trimmedTitle && !trimmedArea && (
+        <p className="muted">제목이나 동네 중 하나는 적어야 저장할 수 있어요</p>
+      )}
       {error && <p className="appt-error">{error}</p>}
 
       <button type="submit" className="btn btn-primary appt-submit" disabled={!canSave}>

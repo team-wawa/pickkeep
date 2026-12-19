@@ -184,9 +184,14 @@ export default function CalendarPage() {
           <section className="stack">
             <div className="cal-day-head">
               <h2 className="section-title">{dayTitle(selected)}</h2>
-              <Link className="chip" to={`${paths.appointmentNew}?date=${dateParam(selected)}`}>
-                이 날 약속 추가
-              </Link>
+              <div className="cal-day-add">
+                <Link className="chip" to={`${paths.manualEntry}?date=${dateParam(selected)}`}>
+                  이 날 할 일 추가
+                </Link>
+                <Link className="chip" to={`${paths.appointmentNew}?date=${dateParam(selected)}`}>
+                  이 날 약속 추가
+                </Link>
+              </div>
             </div>
             {status}
             {ready && items.length === 0 && <div className="empty">일정이 없어요</div>}
