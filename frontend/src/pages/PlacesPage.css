@@ -39,3 +39,8 @@
 .place-body .card-title {
   overflow-wrap: anywhere;
 }
+
+/* 주소 한 줄. 길면 줄바꿈 (#124) */
+.place-location {
+  overflow-wrap: anywhere;
+}

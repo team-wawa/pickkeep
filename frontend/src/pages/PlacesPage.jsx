@@ -1,14 +1,16 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { usePlaces } from '../hooks/usePlaces'
+import { areaKey } from '../utils/area'
 import { paths } from '../routes'
 import './PlacesPage.css'
 
 // 저장 장소 탭 (US-10, US-20). 모양은 docs/design/screens/04-places.png
-// 보여주는 데이터: category place 원본을 area_tag(동네)별로 묶은 목록. 이름, 저장 날짜
+// 보여주는 데이터: category place 원본을 area_tag(동네)별로 묶은 목록. 이름, 주소, 저장 날짜
+// - "성수동"·"성수역"·"성수"는 같은 동네로 묶는다 (utils/area.js)
 // - 동네 이름표 + "N곳", 접기·펼치기. 장소가 많은 동네부터
 // - 동네 태그가 없는 장소는 "동네 미지정"으로 맨 아래에 묶는다
-// 실행: [지도에서 보기] = 카카오맵 검색 링크 (API 키 없음)
+// 실행: [지도에서 보기] = 카카오맵 검색 링크 (API 키 없음). 주소가 있으면 주소로, 없으면 동네 + 이름으로 검색
 // 이동: 장소를 누르면 그 장소의 원본 상세
 const NO_AREA = '동네 미지정'
 
@@ -62,13 +64,14 @@ function AreaGroup({ group }) {
 
 // 장소 1곳. 왼쪽을 누르면 원본 상세, 오른쪽 버튼은 지도 검색
 function PlaceCard({ place, area }) {
-  const query = area === NO_AREA ? place.title : `${area} ${place.title}`
+  const query = place.location || (area === NO_AREA ? place.title : `${area} ${place.title}`)
   return (
     <div className="card place-card">
       <Link to={paths.capture(place.captureId)} className="place-main">
         <span className="place-thumb" aria-hidden="true" />
         <span className="place-body">
           <span className="card-title">{place.title}</span>
+          {place.location && <span className="muted place-location">{place.location}</span>}
           <span className="muted">{formatSaved(place.savedAt)} 저장</span>
         </span>
       </Link>
@@ -86,10 +89,11 @@ function PlaceCard({ place, area }) {
 
 // 동네별로 묶기: 장소 많은 동네 먼저, 같으면 가나다 순. 동네 미지정은 맨 아래.
 // 한 동네 안에서는 먼저 저장한 순서
+// "성수동"과 "성수"는 같은 묶음으로. 묶음 이름은 짧은 이름(비교용 동네)으로 보여 준다
 function groupByArea(places) {
   const map = new Map()
   for (const p of places) {
-    const area = p.areaTag?.trim() || NO_AREA
+    const area = p.areaKey || areaKey(p.areaTag) || NO_AREA
     map.set(area, [...(map.get(area) || []), p])
   }
   return [...map.entries()]
