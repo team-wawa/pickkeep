@@ -29,6 +29,7 @@ import './ManualEntryPage.css'
 // - 기프티콘: 상품명, 사용처(선택), 유효기간, 쿠폰 번호(선택) → "유효기간 만료" 행동 1개 (쿠폰 보관함에 나옴)
 // - 티켓: 공연·경기 이름, 예매 오픈 일시(선택), 관람 일시(선택), 장소(선택), 예매 링크(선택), 좌석·메모(선택)
 //     → 오픈 일시가 있으면 "오픈 시각" 행동, 관람 일시가 있으면 "참석 일정" 행동. 둘 중 하나는 있어야 저장
+//     오픈은 날짜와 시각을 같이 적어야 저장 (오픈 10분 전 알림이라, 시각이 없으면 종일 일정이 돼 아침에 알림이 감)
 // - 장소: 가게 이름, 동네(선택), 주소·위치(선택), 메모(선택) → 날짜 없는 "가보기" 행동 1개 (저장 장소 탭에 동네별로)
 // - 기타: 제목, 메모(선택), 할 일(선택, 날짜 없어도 됨)
 const APPOINTMENT = 'chat'
@@ -203,6 +204,10 @@ export default function ManualEntryPage() {
     missing = '유효기간을 적어야 저장할 수 있어요'
   } else if (form === 'ticket' && !ticket.openDate && !ticket.showDate) {
     missing = '예매 오픈 일시나 관람 일시 중 하나는 적어야 저장할 수 있어요'
+  } else if (form === 'ticket' && ticket.openDate && !ticket.openTime) {
+    missing = '예매 오픈 시각도 적어 주세요. 오픈 10분 전에 알려 드려요'
+  } else if (form === 'ticket' && !ticket.openDate && ticket.openTime) {
+    missing = '예매 오픈 날짜도 적어 주세요'
   }
   const canSave =
     !saving && !missing && !(form === 'appointment' && !appt.date) && !(hasTodos && missingDate)
@@ -524,7 +529,7 @@ function GifticonFields({ value, onChange }) {
   )
 }
 
-// 티켓 칸: 예매 오픈 일시, 관람 일시, 장소, 예매 링크 (모두 선택. 일시는 둘 중 하나는 있어야 저장)
+// 티켓 칸: 예매 오픈 일시, 관람 일시, 장소, 예매 링크 (모두 선택. 일시는 둘 중 하나는 있어야 저장, 오픈은 날짜·시각 둘 다)
 function TicketFields({ value, onChange }) {
   return (
     <>
