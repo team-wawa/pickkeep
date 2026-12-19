@@ -79,8 +79,7 @@ export async function updateAction(id, changes) {
   return toActionDetail(row)
 }
 
-// 행동 추가. values: updateAction과 같은 이름 (title, type, datetime …)
-// TODO: PRD API 목록에 아직 없음. 서버에 POST /captures/{id}/actions 요청함
+// 행동 추가 (POST /captures/{id}/actions). values: updateAction과 같은 이름 (title, type, datetime …)
 export async function createAction(captureId, values) {
   const row = await apiFetch(`/captures/${captureId}/actions`, {
     method: 'POST',
@@ -90,8 +89,7 @@ export async function createAction(captureId, values) {
   return toActionDetail(row)
 }
 
-// 행동 삭제 (예약된 알림도 함께)
-// TODO: PRD API 목록에 아직 없음. 서버에 DELETE /actions/{id} 요청함
+// 행동 삭제 (DELETE /actions/{id}). 예약된 알림도 함께
 export async function deleteAction(id) {
   await apiFetch(`/actions/${id}`, { method: 'DELETE' })
 }

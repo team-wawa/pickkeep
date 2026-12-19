@@ -3,11 +3,12 @@
 import { apiFetch } from './client'
 
 // 서버 응답 → 화면에서 쓰는 모양
-// 예상한 응답: { url, checks: [{ action_id, nickname }] }  (share_checks 그대로)
+// 응답: PRD 12.2 { url, include_account, checks: [{ action_id, nickname, done? }] }
 function toShareStatus(row) {
   const doneByAction = {}
   const everyone = new Set()
-  for (const check of row.checks ?? []) {
+  // 체크를 푼 사람(done: false)은 완료로 세지 않는다
+  for (const check of (row.checks ?? []).filter((c) => c.done !== false)) {
     doneByAction[check.action_id] = [...(doneByAction[check.action_id] ?? []), check.nickname]
     everyone.add(check.nickname)
   }

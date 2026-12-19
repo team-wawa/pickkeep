@@ -1,10 +1,10 @@
 from typing import Optional
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 
 from app import config
 from app.auth import get_user_id
-from app.services.ai import AI_RAW_KEY, analyze_image
+from app.services.ai import AI_RAW_KEY, analyze_image, analyze_text
 from app.services.db import save_capture
 
 router = APIRouter()
@@ -12,19 +12,37 @@ router = APIRouter()
 
 @router.post("/analyze")
 async def analyze(
-    file: UploadFile = File(...),
+    file: Optional[UploadFile] = File(default=None),
+    text: Optional[str] = Form(default=None),
     user_id: Optional[str] = Depends(get_user_id),
 ):
-    """스크린샷 1장을 받아 행동 목록(JSON)을 돌려준다. 로그인한 사용자의 캡처로 저장한다."""
-    if file.content_type not in config.ALLOWED_TYPES:
-        raise HTTPException(400, f"지원하지 않는 파일 형식입니다: {file.content_type}")
+    """스크린샷 1장(file) 또는 붙여넣은 글(text)을 받아 행동 목록(JSON)을 돌려준다.
 
-    data = await file.read()
-    if len(data) > config.MAX_FILE_MB * 1024 * 1024:
-        raise HTTPException(400, f"파일이 너무 큽니다. 최대 {config.MAX_FILE_MB}MB")
+    둘 중 하나만 보낸다. 결과는 같은 형식이고, 로그인한 사용자의 캡처로 저장한다.
+    """
+    text = (text or "").strip()
+    if file is not None and text:
+        raise HTTPException(400, "이미지와 글 중 하나만 보내 주세요.")
+    if file is None and not text:
+        raise HTTPException(400, "분석할 이미지나 글을 보내 주세요.")
+
+    if file is not None:
+        if file.content_type not in config.ALLOWED_TYPES:
+            raise HTTPException(400, f"지원하지 않는 파일 형식입니다: {file.content_type}")
+        data = await file.read()
+        if len(data) > config.MAX_FILE_MB * 1024 * 1024:
+            raise HTTPException(400, f"파일이 너무 큽니다. 최대 {config.MAX_FILE_MB}MB")
+        original = {"image_bytes": data, "mime_type": file.content_type}
+    else:
+        if len(text) > config.MAX_TEXT_CHARS:
+            raise HTTPException(400, f"글이 너무 깁니다. 최대 {config.MAX_TEXT_CHARS}자")
+        original = {"raw_text": text}
 
     try:
-        result = analyze_image(data, file.content_type)
+        if file is not None:
+            result = analyze_image(data, file.content_type)
+        else:
+            result = analyze_text(text)
     except ValueError as e:
         raise HTTPException(502, str(e))
     except Exception as e:  # AI API 오류 등
@@ -36,9 +54,7 @@ async def analyze(
     # Supabase 설정이 있고 실제 AI 분석 결과일 때만 저장한다 (예시 데이터는 저장하지 않음)
     if config.USE_DB and not config.USE_MOCK:
         try:
-            result["capture_id"] = save_capture(
-                data, file.content_type, result, ai_raw=ai_raw, user_id=user_id
-            )
+            result["capture_id"] = save_capture(result, **original, ai_raw=ai_raw, user_id=user_id)
         except Exception as e:
             # 저장에 실패해도 분석 결과는 그대로 돌려준다
             print(f"[저장 실패] {e}")

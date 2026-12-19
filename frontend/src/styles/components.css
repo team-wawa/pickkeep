@@ -121,6 +121,29 @@
   background: var(--c-danger-bg);
   color: var(--c-danger);
 }
+/* 행동 종류별 배지 색 (data-kind = utils/actionColors.js 묶음). 완료·지난 카드는 위쪽 규칙이 덮는다 */
+.badge[data-kind] {
+  background: color-mix(in srgb, var(--kind) 14%, #fff);
+  color: color-mix(in srgb, var(--kind) 70%, #000);
+}
+.badge[data-kind='submit'] {
+  --kind: var(--c-act-submit);
+}
+.badge[data-kind='money'] {
+  --kind: var(--c-act-money);
+}
+.badge[data-kind='event'] {
+  --kind: var(--c-act-event);
+}
+.badge[data-kind='meet'] {
+  --kind: var(--c-act-meet);
+}
+.badge[data-kind='expiry'] {
+  --kind: var(--c-act-expiry);
+}
+.badge[data-kind='other'] {
+  --kind: var(--c-act-other);
+}
 /* 준비물 칸: "준비: 신분증" */
 .req-tag {
   display: inline-block;

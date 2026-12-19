@@ -1,0 +1,97 @@
+/* 홈 위쪽 알림 안내. 모양은 docs/design/prototype.html 홈 */
+.push-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--c-done-border);
+  border-radius: var(--r-card);
+  background: var(--c-surface);
+}
+
+.push-banner-title {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.push-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.push-banner-btn {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--r-input);
+  background: var(--c-primary);
+  color: #fff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.push-banner-btn:hover {
+  background: var(--c-primary-hover);
+}
+.push-banner-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.push-banner-btn.is-small {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+/* 글자처럼 보이는 버튼 ("이메일로 받기", "이메일 바꾸기") */
+.push-banner-link {
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--c-primary);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.push-banner-mail {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.push-banner-mail-row {
+  display: flex;
+  gap: 6px;
+}
+.push-banner-mail-row .input {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+}
+.push-banner-save {
+  min-height: 40px;
+}
+.push-banner-hint {
+  font-size: 12px;
+}
+
+.push-banner-done {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.push-banner-message {
+  font-size: 13px;
+  color: var(--c-danger);
+}
