@@ -185,6 +185,9 @@ export default function CalendarPage() {
             <div className="cal-day-head">
               <h2 className="section-title">{dayTitle(selected)}</h2>
               <div className="cal-day-add">
+                <Link className="chip" to={`${paths.manualEntry}?date=${dateParam(selected)}`}>
+                  이 날 할 일 추가
+                </Link>
                 <Link className="chip" to={`${paths.appointmentNew}?date=${dateParam(selected)}`}>
                   이 날 약속 추가
                 </Link>
