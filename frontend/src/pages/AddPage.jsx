@@ -54,7 +54,7 @@ export default function AddPage() {
       <TextPaste />
 
       <section className="add-section">
-        <h2 className="section-title">약속</h2>
+        <h2 className="section-title">직접 등록</h2>
         <Link to={paths.appointmentNew} className="add-item add-item-big">
           <div className="add-item-text">
             <div className="add-item-title">약속 직접 등록하기 ›</div>
