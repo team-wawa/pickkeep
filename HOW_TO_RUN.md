@@ -28,12 +28,12 @@ uvicorn app.main:app --reload
 ```
 
 - http://localhost:8000/health → `{"status":"ok"}` 가 보이면 성공
-- http://localhost:8000/docs → API 문서. 여기서 이미지를 올려 `/analyze` 를 바로 테스트할 수 있습니다.
+- http://localhost:8000/docs → API 문서. 여기서 이미지(`file`)를 올리거나 글(`text`)을 넣어 `/analyze` 를 바로 테스트할 수 있습니다. 둘 중 하나만 보냅니다.
   - 단, `.env`에 Supabase 키가 있으면 로그인 토큰이 필요해서 `/docs`에서는 401이 납니다. 이때는 프론트 화면에서 테스트하세요.
 
 ### 테스트
 
-AI와 Supabase를 부르지 않고 후처리·로그인 확인 코드만 확인합니다. (가상환경을 켠 상태에서)
+AI와 Supabase를 부르지 않고 가짜 연결로 후처리·로그인 확인·행동 조회 코드를 확인합니다. (가상환경을 켠 상태에서)
 
 ```bash
 cd backend
@@ -96,6 +96,55 @@ export function getActions(from, to) {
 }
 ```
 
+## 알림 (웹 푸시·이메일)
+
+행동의 `notify_at`(DB 트리거가 계산)이 지나면 `pg_cron`이 1분마다 `POST /reminders/send`를 불러 알림을 보냅니다. 웹 푸시를 받을 기기가 없으면 이메일로 보냅니다. 보낼 시각이 하루 넘게 지난 알림은 보내지 않습니다.
+
+### 처음 한 번 설정 (백엔드)
+
+1. **VAPID 키 만들기** (팀에서 한 번만, 키를 바꾸면 기존 구독이 모두 끊김)
+   ```bash
+   cd backend
+   python scripts/make_vapid_keys.py
+   ```
+   출력된 두 줄을 `backend/.env`와 Render 환경변수에 넣고, `VAPID_SUBJECT=mailto:팀메일`도 채웁니다.
+2. **`REMINDER_SECRET`** 에 긴 랜덤 문자열을 넣습니다 (`.env`와 Render 둘 다).
+   `python -c "import secrets; print(secrets.token_urlsafe(32))"`
+3. (선택) 이메일 알림: `SMTP_HOST`·`SMTP_PORT`·`SMTP_USER`·`SMTP_PASSWORD`·`SMTP_FROM`. 비우면 이메일은 보내지 않습니다.
+4. **pg_cron 등록**: `docs/migrations/2026-12-18_notify_at_null_lead_time.sql`(알림 시점이 없으면 알림 안 보냄)을 먼저 실행해 둡니다. 그다음 백엔드를 배포한 뒤 `docs/migrations/2026-12-18_reminder_cron.sql`을 Supabase SQL Editor에서 실행합니다.
+   파일 안 1번(Vault에 주소·비밀 값 저장)은 실제 값으로 바꿔서 따로 실행하고, 값은 커밋하지 않습니다.
+
+### 프론트에서 구독하기
+
+| API | 설명 |
+|---|---|
+| `GET /push-subscriptions/public-key` | `{ "public_key": "..." }`. `pushManager.subscribe({ applicationServerKey })`에 넣는 값 (로그인 필요 없음) |
+| `POST /push-subscriptions` | 로그인 토큰. 본문은 `subscription.toJSON()` 그대로 (`{ endpoint, keys: { p256dh, auth } }`). 이메일도 받으려면 `email` 추가, 이메일만이면 `{ "email": "..." }` |
+| `DELETE /push-subscriptions` | 로그인 토큰. `{ "endpoint": "..." }` → 알림 끄기 |
+
+서비스워커가 받는 푸시 내용(JSON):
+
+```json
+{ "title": "📝 MT 신청하기", "body": "12월 20일(일) 18:00 · 하루 전 알림", "url": "https://배포주소/captures/<원본 id>", "action_id": "<행동 id>" }
+```
+
+`title`·`body`로 알림을 띄우고, 알림을 누르면 `url`을 엽니다. (아이폰은 홈 화면에 추가한 뒤에만 웹 푸시를 받습니다)
+
+### 손으로 발송해 보기 (로컬)
+
+```bash
+curl -X POST http://localhost:8000/reminders/send -H "X-Reminder-Secret: <REMINDER_SECRET>"
+```
+
+응답 `{"due": 보낼 행동 수, "pushed": 푸시 성공, "emailed": 이메일 성공, "undelivered": 받을 곳 없음, "expired_subscriptions": 지운 만료 구독}`
+
+### 관련 파일 (backend)
+
+- `app/routers/push.py`: 구독 API, `app/routers/reminders.py`: 발송 API (비밀 값 확인)
+- `app/services/reminders.py`: 발송 흐름, `app/services/notifier.py`: 알림 문구·웹 푸시·이메일, `app/services/push_store.py`: 구독·보낼 행동 DB
+- `scripts/make_vapid_keys.py`: VAPID 키 만들기
+- 테스트: `tests/test_push_api.py`, `test_push_store.py`, `test_reminders.py`, `test_notifier.py`
+
 ## 폴더 구조
 
 ```
@@ -106,23 +155,60 @@ backend/
 │   ├── auth.py            로그인 토큰으로 사용자 확인
 │   ├── prompts.py         AI 지시문 (docs/ai-output-format.md 와 같이 수정)
 │   ├── schemas.py         AI 응답 JSON 모양 (prompts.py 와 같이 수정)
+│   ├── request_schemas.py 행동·원본 수정 요청 모양 (PATCH·POST 에서 받는 칸)
 │   ├── routers/
-│   │   └── analyze.py     POST /analyze
+│   │   ├── analyze.py     POST /analyze
+│   │   ├── actions.py     GET /actions (기간별 행동 목록, PRD 12.1), PATCH·DELETE /actions/{id}
+│   │   ├── captures.py    GET·PATCH·DELETE /captures/{id}, POST /captures/{id}/actions
+│   │   ├── shares.py      POST·GET /captures/{id}/share (공유 링크 만들기·현황판, PRD 12.2), GET /shares (12.4)
+│   │   ├── share_public.py  GET /share/{token}, POST /share/{token}/check (로그인 없이, PRD 12.3)
+│   │   ├── places.py      GET /places (저장 장소, PRD 12.5)
+│   │   ├── appointments.py  POST /appointments (약속 등록)
+│   │   ├── manual.py      POST /captures/manual (분석 실패 캡처 직접 입력)
+│   │   └── common.py      라우터 공용 (DB 설정 확인, DB 오류 → 500)
 │   └── services/
 │       ├── ai.py          AI 호출 + 후처리 (기본값, 날짜·계좌번호 검사, 재시도)
-│       ├── db.py          분석 결과를 Supabase 에 저장
+│       ├── db.py          Supabase 저장·조회
+│       ├── action_response.py  행동·원본 응답 모양 (프론트 toAction()·toActionDetail()·toCapture() 와 맞춤)
+│       ├── action_defaults.py  행동 추가·수정 때 비어 있는 알림 시점 기본값 채우기
+│       ├── capture_store.py    원본·행동 1건 조회·수정·삭제, 원본 이미지 주소
+│       ├── share_store.py      공유 링크 저장·조회, 완료 체크 목록
+│       ├── share_token.py      공유 링크 토큰·주소 만들기
+│       ├── share_response.py   공유 페이지 응답 모양 (숨길 항목 빼기, 계좌번호·링크 거르기)
+│       ├── my_shares_response.py  공유 중인 공지 목록 응답 모양 (다음 기한·완료 인원)
+│       ├── manual_store.py     저장 장소 조회, 직접 등록한 원본·행동 저장
+│       ├── manual_rows.py      약속·직접 입력 → DB 행 (manual, 알림 기본값)
+│       ├── date_range.py  기간 조회 from~to 읽기·검사
 │       ├── supabase_client.py  Supabase 연결 (저장·로그인 확인이 같이 씀)
 │       └── mock.py        키 없을 때 쓰는 예시 데이터
 ├── tests/
-│   ├── test_postprocess.py  후처리 테스트
-│   └── test_auth.py         로그인 토큰 확인 테스트
+│   ├── test_postprocess.py    후처리 테스트
+│   ├── test_auth.py           로그인 토큰 확인 테스트
+│   ├── test_date_range.py     기간 읽기·검사 테스트
+│   ├── test_actions_query.py  행동 조회·응답 모양 테스트
+│   ├── test_actions_api.py    GET /actions 테스트
+│   ├── test_capture_store.py  원본·행동 조회·수정·삭제 조건 테스트
+│   ├── test_capture_action_api.py  원본·행동 API 테스트
+│   ├── test_share_token.py    공유 링크 토큰·주소 테스트
+│   ├── test_share_store.py    공유 링크 DB 조건 테스트
+│   ├── test_share_api.py      공유 링크 만들기·현황판 API 테스트
+│   ├── test_share_response.py 공유 페이지 응답 모양 테스트
+│   ├── test_share_public_api.py  공유 열람·완료 체크 API 테스트
+│   ├── test_my_shares_response.py  공유 중인 공지 목록 응답 모양 테스트
+│   ├── test_my_shares_api.py  GET /shares API 테스트
+│   ├── test_manual_store.py   저장 장소·직접 저장 DB 함수 테스트
+│   ├── test_manual_rows.py    약속·직접 입력 행 만들기 테스트
+│   └── test_manual_api.py     장소·약속·직접 입력 API 테스트
 └── requirements.txt
 
 frontend/
+├── public/
+│   └── sw.js         서비스 워커: 웹 푸시를 받아 알림 띄우기, 누르면 원본 상세 열기
 └── src/
     ├── api/          서버 호출 (나중에 앱으로 옮길 때 그대로 복사)
     │   ├── client.js     공용 호출 함수 apiFetch (로그인 토큰 자동 첨부)
     │   ├── auth.js       익명 로그인
+    │   ├── push.js       알림 구독 (웹 푸시·이메일)
     │   └── supabase.js   Supabase 연결 (로그인에만 사용)
     ├── hooks/        데이터 불러오기·상태 관리
     ├── utils/        날짜 계산 등

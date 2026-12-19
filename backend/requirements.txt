@@ -4,3 +4,4 @@ python-multipart>=0.0.9
 python-dotenv>=1.0
 google-genai>=1.0
 supabase>=2.18
+pywebpush>=2.0

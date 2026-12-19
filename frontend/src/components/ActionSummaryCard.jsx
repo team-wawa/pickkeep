@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { paths } from '../routes'
+import { colorGroupOf } from '../utils/actionColors'
 import { actionTypeLabel } from '../utils/actionLabels'
 import { formatDay, formatLeadTime, formatTime, isSameDay, startOfDay } from '../utils/date'
 
@@ -14,7 +15,9 @@ export default function ActionSummaryCard({ action, now, showDate = false }) {
   return (
     <Link to={paths.capture(action.captureId)} className={`card${stateClass}`}>
       <div className="row">
-        <span className={`badge${red ? ' is-danger' : ''}`}>{actionTypeLabel(action.type)}</span>
+        <span className={`badge${red ? ' is-danger' : ''}`} data-kind={colorGroupOf(action.type)}>
+          {actionTypeLabel(action.type)}
+        </span>
         <span className="muted">{whenText(action, showDate)}</span>
       </div>
       <div className="card-title">{action.title}</div>
