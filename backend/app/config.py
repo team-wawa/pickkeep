@@ -6,6 +6,12 @@ load_dotenv()
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip()
+# AI가 답하기 전에 얼마나 생각할지: minimal / low / medium / high. 낮을수록 빠르다.
+# 비워 두면 모델 기본값을 쓴다. 정확도가 떨어지는지 정확도 테스트로 같이 확인할 것
+GEMINI_THINKING_LEVEL = os.getenv("GEMINI_THINKING_LEVEL", "").strip().lower()
+if GEMINI_THINKING_LEVEL not in {"", "minimal", "low", "medium", "high"}:
+    print(f"[설정] GEMINI_THINKING_LEVEL 값 '{GEMINI_THINKING_LEVEL}'을 몰라서 모델 기본값을 써요")
+    GEMINI_THINKING_LEVEL = ""
 FRONTEND_ORIGINS = [
     o.strip()
     for o in os.getenv("FRONTEND_ORIGINS", "http://localhost:5173").split(",")
