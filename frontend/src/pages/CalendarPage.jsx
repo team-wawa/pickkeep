@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import ActionSummaryCard from '../components/ActionSummaryCard'
+import UndatedActions from '../components/UndatedActions'
 import { useActionsInRange } from '../hooks/useActionsInRange'
 import { COLOR_GROUPS, colorGroupOf } from '../utils/actionColors'
 import { addDays, isSameDay, startOfDay } from '../utils/date'
@@ -16,7 +17,8 @@ import './CalendarPage.css'
 // - 달력 아래에 색 범례 한 줄
 // - 날짜를 누르면 아래에 그날의 행동 카드 목록. 카드를 누르면 원본 상세
 // - [이 날 약속 추가]: 고른 날짜를 채운 채 약속 등록 화면을 연다 (US-22)
-// 날짜 없는 행동(visit)은 보관함에서 보므로 여기엔 표시하지 않는다
+// - 맨 아래: 날짜가 없어 달력에 못 넣는 행동 "날짜 없는 할 일" (세 보기 공통, components/UndatedActions.jsx)
+//   장소 "가보기"(visit)는 저장 장소 탭에서 보므로 달력에도, 이 칸에도 넣지 않는다
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 const MAX_DOTS = 3
 
@@ -232,6 +234,8 @@ export default function CalendarPage() {
             ))}
         </div>
       )}
+
+      <UndatedActions />
     </div>
   )
 }
