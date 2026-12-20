@@ -24,7 +24,7 @@
   align-self: center;
 }
 
-/* 근처에서 새로 찾기: 글자 + [맛집 찾기] [카페 찾기] */
+/* 근처에서 새로 찾기: 글자 + [맛집] [카페], 아래 줄의 [카카오맵에서 더 보기] */
 .nearby-find {
   display: flex;
   flex-wrap: wrap;

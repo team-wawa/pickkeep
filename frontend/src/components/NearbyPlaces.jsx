@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { paths } from '../routes'
 import { areaKey } from '../utils/area'
 import { findSavedPlace, mapSearchUrl } from '../utils/places'
+import NearbySearch from './NearbySearch'
 import './NearbyPlaces.css'
 
 // 분석으로 만든 약속에도 같은 동네 저장 장소를 추천한다 (US-10, #124)
@@ -9,10 +10,9 @@ import './NearbyPlaces.css'
 // - "성수역"·"성수동"·"성수"는 같은 동네로 본다 (utils/area.js)
 // - 같은 동네에 저장한 장소가 없으면 없다고 알려 주고 [장소 저장하기]로 보낸다 (#161)
 //   (아무것도 안 보이면 추천 기능이 없는 것처럼 보여서)
-// - 맨 아래 [맛집 찾기]·[카페 찾기]: 저장한 곳이 아니라 새로 찾을 때. 카카오맵 검색으로 보낸다 (API 키 없음)
+// - 맨 아래 "근처에서 새로 찾기": 저장한 곳이 아니라 그 동네 맛집·카페를 새로 찾는다 (NearbySearch)
 // 사람을 만나러 가는 일정. 이 일정의 장소만 [저장 장소에 담기]를 보여 준다 (CapturePage, #160)
 export const MEET_TYPES = ['appointment', 'event']
-const FIND_WORDS = ['맛집', '카페']
 
 export function shouldRecommend(capture) {
   return (
@@ -23,7 +23,8 @@ export function shouldRecommend(capture) {
 }
 
 // places: 저장 장소 전체. 아직 못 불러왔으면 null (목록 칸만 비워 두고 찾기 버튼은 보여 준다)
-export default function NearbyPlaces({ capture, places }) {
+// onPlacesChange(): 근처에서 찾은 장소를 저장한 뒤 부른다 (저장 장소 목록을 다시 불러오게)
+export default function NearbyPlaces({ capture, places, onPlacesChange }) {
   const key = areaKey(capture.areaTag)
   // 이 일정에서 담은 장소는 이 일정에 다시 추천하지 않는다 (바로 위 카드에 이미 있는 장소)
   const own = capture.actions
@@ -69,28 +70,8 @@ export default function NearbyPlaces({ capture, places }) {
         </div>
       ))}
 
-      <FindNearby area={capture.areaTag} />
+      <NearbySearch area={capture.areaTag} saved={places} onSaved={onPlacesChange} />
     </section>
-  )
-}
-
-// 근처에서 새로 찾기: [맛집 찾기] [카페 찾기]. 약속 저장 뒤 추천 화면에서도 같이 쓴다
-export function FindNearby({ area }) {
-  return (
-    <div className="nearby-find">
-      <span className="muted">근처에서 새로 찾기</span>
-      {FIND_WORDS.map((word) => (
-        <a
-          key={word}
-          className="chip"
-          href={mapSearchUrl(`${area} ${word}`)}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {word} 찾기
-        </a>
-      ))}
-    </div>
   )
 }
 
