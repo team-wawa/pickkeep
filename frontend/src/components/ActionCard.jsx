@@ -9,10 +9,10 @@ import './ActionCard.css'
 // 원본 상세의 행동 카드 (US-04, 05, 12, 13, 17). 모양은 docs/design/screens/06~10
 // - 확인이 필요한 행동(confidence low·medium, 사용자가 아직 확인 안 함)은 노란 카드 + [확인했어요]
 // - share가 있으면(공유 중) 행동별 완료한 사람과 참여 가능 인원
+//   참여 가능 인원은 공유할 때만 의미가 있어서 공유 중 현황판 안에서만 넣는다 (#145)
 // onChange(바뀐 행동): 서버에 저장한 뒤 화면 목록을 바꾸라고 알려 준다
 // imageUrl: 원본 이미지 (계좌번호 대조 화면에 넘겨줌)
-// showCapacity: 공유 전 공지에서 참여 가능 인원을 미리 넣는 칸을 보여 줄지
-export default function ActionCard({ action, share, imageUrl, showCapacity, onChange }) {
+export default function ActionCard({ action, share, imageUrl, onChange }) {
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
   const done = action.status === 'done'
@@ -62,10 +62,6 @@ export default function ActionCard({ action, share, imageUrl, showCapacity, onCh
       {action.evidence && <div className="evidence-box">“{action.evidence}”</div>}
 
       <QuickActions action={action} imageUrl={imageUrl} />
-
-      {showCapacity && CAPACITY_TYPES.includes(action.type) && (
-        <CapacityRow action={action} saving={saving} onSave={(capacity) => save({ capacity })} />
-      )}
 
       {share && (
         <ShareProgress
@@ -188,48 +184,6 @@ function QuickButton({ quick, action, imageUrl, onCopy }) {
 
 // 참여 인원이 의미 있는 행동 종류 (입금·제출·만료에는 인원 칸을 보여 주지 않는다)
 const CAPACITY_TYPES = ['event', 'ticketing', 'appointment', 'other']
-
-// 공유 전: 참여 가능 인원 미리 넣기. 비워 두면 제한 없음
-// 처음에는 작은 버튼만 보이고, 누르거나 이미 인원을 넣었으면 입력 칸을 연다
-function CapacityRow({ action, saving, onSave }) {
-  const [capacity, setCapacity] = useState(action.capacity ?? '')
-  const [open, setOpen] = useState(action.capacity != null)
-
-  function saveCapacity() {
-    const value = toCapacity(capacity)
-    if (value === undefined) return setCapacity(action.capacity ?? '') // 잘못된 값은 되돌림
-    if (value !== action.capacity) onSave(value)
-  }
-
-  if (!open) {
-    return (
-      <button type="button" className="chip action-capacity-open" onClick={() => setOpen(true)}>
-        + 참여 인원 제한
-      </button>
-    )
-  }
-
-  return (
-    <div className="action-capacity-row">
-      <label className="action-capacity">
-        참여 가능 인원
-        <input
-          className="input"
-          type="number"
-          min="1"
-          inputMode="numeric"
-          placeholder="제한 없음"
-          value={capacity}
-          disabled={saving}
-          onChange={(e) => setCapacity(e.target.value)}
-          onBlur={saveCapacity}
-        />
-        명
-      </label>
-      {capacity === '' && <span className="muted">비워 두면 제한 없음</span>}
-    </div>
-  )
-}
 
 // 참여 가능 인원 입력값 → 1 이상의 정수 / 빈칸이면 null(제한 없음) / 그 밖은 undefined(저장 안 함)
 function toCapacity(text) {
