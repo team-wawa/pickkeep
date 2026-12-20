@@ -1,13 +1,15 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { analyzeText } from '../api/analyze'
 import { MAX_FILES } from '../hooks/useBatchAnalyze'
+import { SLOW_SECONDS, useElapsedSeconds } from '../hooks/useElapsedSeconds'
 import { useUploads } from '../hooks/uploadsContext'
 import { paths } from '../routes'
 import './AddPage.css'
 
 // + 탭 (US-01 캡처 여러 장 올리기, US-02 텍스트 붙여넣기). 모양은 docs/design/screens/03-add.png
-// - 사진을 고르면 최대 3장씩 동시에 분석. 장마다 대기 / 분석 중 / 완료 / 실패
+// - 사진을 고르면 최대 3장씩 동시에 분석. 장마다 대기 / 분석 중(지난 초) / 완료 / 실패
+// - 분석이 SLOW_SECONDS 넘게 걸리면 "다른 화면에 다녀와도 계속된다"고 안내한다
+// - 사진 목록과 붙여넣은 글 분석은 UploadsProvider 에 있어서 다른 탭에 갔다 와도 이어진다
 // - 완료를 누르면 원본 상세, 실패를 누르면 직접 입력(실패한 사진을 같이 보여 줌), 실패에는 [다시 시도]
 // - 직접 등록: 버튼 하나로 직접 입력 화면. 그 안에서 종류를 "약속"으로 고르면 약속 칸이 나온다
 export default function AddPage() {
@@ -77,11 +79,16 @@ const STATUS = {
 function UploadItem({ item }) {
   const { retry } = useUploads()
   const status = STATUS[item.status]
+  const analyzing = item.status === 'analyzing'
+  const elapsed = useElapsedSeconds(analyzing ? item.startedAt : null)
   const body = (
     <>
       <img className="add-thumb" src={item.preview} alt="" />
       <div className="add-item-text">
         <div className="add-item-title">{item.title || item.name}</div>
+        {analyzing && elapsed >= SLOW_SECONDS && (
+          <div className="muted">오래 걸리고 있어요 · 다른 화면에 가도 계속돼요</div>
+        )}
         {item.status === 'done' && (
           <div className="muted">
             할 일 {item.actionCount}개{item.captureId && ' · 결과 보기 ›'}
@@ -91,7 +98,11 @@ function UploadItem({ item }) {
           <div className="muted add-failed">분석에 실패했어요 · 직접 입력 ›</div>
         )}
       </div>
-      <span className={`add-status ${status.cls}`}>{status.label}</span>
+      <span className={`add-status ${status.cls}`}>
+        {analyzing && <span className="spinner" aria-hidden="true" />}
+        {status.label}
+        {analyzing && ` ${elapsed}초`}
+      </span>
     </>
   )
 
@@ -122,25 +133,11 @@ function UploadItem({ item }) {
 }
 
 // 텍스트 붙여넣기 (US-02)
+// 글·진행·결과는 UploadsProvider(useTextAnalyze)에 있어서 다른 탭에 갔다 와도 그대로 보인다
 function TextPaste() {
-  const [text, setText] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [result, setResult] = useState(null)
-  const [error, setError] = useState('')
-
-  async function analyze() {
-    setLoading(true)
-    setError('')
-    setResult(null)
-    try {
-      setResult(await analyzeText(text))
-      setText('') // 끝난 글을 비워서 [분석하기]를 또 눌러 같은 공지가 두 번 저장되지 않게
-    } catch (e) {
-      setError(e.message || '분석에 실패했어요')
-    } finally {
-      setLoading(false)
-    }
-  }
+  const { text, setText, status, startedAt, result, error, analyze } = useUploads().text
+  const loading = status === 'analyzing'
+  const elapsed = useElapsedSeconds(startedAt)
 
   const resultBody = result && (
     <>
@@ -167,16 +164,30 @@ function TextPaste() {
         rows={4}
         value={text}
         onChange={(e) => setText(e.target.value)}
+        readOnly={loading} // 분석 중에 고치면 끝날 때 고친 글까지 지워지므로 막아 둔다
       />
       <button
         type="button"
-        className="btn btn-primary"
+        className={`btn btn-primary${loading ? ' is-loading' : ''}`}
         disabled={!text.trim() || loading}
         onClick={analyze}
       >
-        {loading ? '분석 중…' : '분석하기'}
+        {loading ? (
+          <>
+            <span className="spinner" aria-hidden="true" />
+            분석 중… {elapsed}초
+          </>
+        ) : (
+          '분석하기'
+        )}
       </button>
-      {error && <div className="error add-small">{error}</div>}
+      {loading && elapsed >= SLOW_SECONDS && (
+        <div className="add-notice">
+          평소보다 오래 걸리고 있어요. 다른 화면에 다녀와도 분석은 계속되고, 끝나면 자동으로
+          저장돼요.
+        </div>
+      )}
+      {status === 'failed' && error && <div className="error add-small">{error}</div>}
       {result && (
         <>
           <div className="add-result-title">정리한 공지</div>

@@ -11,7 +11,8 @@ export const MAX_CONCURRENT = 3
 // 화면을 옮겨도 목록과 진행이 이어지도록 UploadsProvider(App 맨 위)에서 한 번만 쓴다.
 // 화면에서는 hooks/uploadsContext.js 의 useUploads()로 꺼내 쓴다.
 // retry(id): 실패한 사진 다시 분석, markManualSaved(id, 결과): 직접 입력으로 저장한 사진을 완료로 바꿈
-// items: [{ id, file, preview, status: waiting|analyzing|done|failed, title, actionCount, captureId, error }]
+// items: [{ id, file, preview, status: waiting|analyzing|done|failed, startedAt, title, actionCount, captureId, error }]
+// startedAt: 분석을 시작한 시각(ms). 분석 중일 때 지난 시간을 보여 주는 데 쓴다
 export function useBatchAnalyze() {
   const [items, setItems] = useState([])
   const nextId = useRef(0)
@@ -36,7 +37,7 @@ export function useBatchAnalyze() {
   }
 
   async function analyzeOne(it) {
-    update(it.id, { status: 'analyzing' })
+    update(it.id, { status: 'analyzing', startedAt: Date.now() })
     try {
       const result = await analyzeScreenshot(it.file)
       update(it.id, {
