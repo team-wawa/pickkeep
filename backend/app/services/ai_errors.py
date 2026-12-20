@@ -21,6 +21,17 @@ def _status_code(error: Exception) -> int | None:
     return None
 
 
+def is_busy(error: Exception) -> bool:
+    """구글 서버 과부하·일시 오류(500, 503 등)인지. 잠깐 뒤 다시 부르면 풀릴 수 있는 오류다.
+
+    사용량 초과(429)·키 문제(401, 403)는 다시 불러도 안 풀리므로 아니라고 본다.
+    """
+    code = _status_code(error)
+    if code is not None:
+        return code >= 500
+    return "UNAVAILABLE" in str(error)
+
+
 def to_http_error(error: Exception) -> HTTPException:
     """AI 오류를 종류별 안내로 바꾼다.
 
