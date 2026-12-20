@@ -96,3 +96,8 @@
 .action-capacity-row .input {
   width: 96px;
 }
+/* 공유 전 인원 칸을 여는 작은 버튼 */
+.action-capacity-open {
+  align-self: flex-start;
+  margin-top: 4px;
+}
