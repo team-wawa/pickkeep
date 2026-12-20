@@ -8,7 +8,7 @@ import './NearbyPlaces.css'
 // 분석으로 만든 약속에도 같은 동네 저장 장소를 추천한다 (US-10, #124)
 // - 원본 상세에서, 동네(area_tag)가 있고 약속·참석 일정이 있는 원본에만 보인다
 // - "성수역"·"성수동"·"성수"는 같은 동네로 본다 (utils/area.js)
-// - 같은 동네에 저장한 장소가 없으면 없다고 알려 주고 [장소 저장하기]로 보낸다 (#161)
+// - 같은 동네에 저장한 장소가 없으면 없다고 알려 준다 (#161)
 //   (아무것도 안 보이면 추천 기능이 없는 것처럼 보여서)
 // - 맨 아래 "근처에서 새로 찾기": 저장한 곳이 아니라 그 동네 맛집·카페를 새로 찾는다 (NearbySearch)
 // 사람을 만나러 가는 일정. 이 일정의 장소만 [저장 장소에 담기]를 보여 준다 (CapturePage, #160)
@@ -44,13 +44,8 @@ export default function NearbyPlaces({ capture, places, onPlacesChange }) {
       </h2>
 
       {nearby?.length === 0 && (
-        <div className="empty stack">
-          {/* 이 일정의 장소를 방금 담았으면 "없어요"가 틀린 말이 되므로 "다른 장소"로 */}
-          <span>이 동네에 저장한 {own.length > 0 ? '다른 ' : ''}장소가 없어요</span>
-          <Link className="chip nearby-center" to={paths.placeNew(capture.areaTag)}>
-            장소 저장하기
-          </Link>
-        </div>
+        // 이 일정의 장소를 방금 담았으면 "없어요"가 틀린 말이 되므로 "다른 장소"로
+        <div className="empty">이 동네에 저장한 {own.length > 0 ? '다른 ' : ''}장소가 없어요</div>
       )}
 
       {nearby?.map((p) => (

@@ -13,7 +13,7 @@ export const paths = {
   manualEntry: '/add/manual', // 직접 등록 (할 일·약속) · 직접 입력 (분석 실패한 캡처)
   // 직접 등록 화면을 종류 "약속"으로 연다 (US-10). date: 'YYYY-MM-DD' 를 주면 그 날로 채운다
   appointmentNew: (date) => `/add/manual?type=appointment${date ? `&date=${date}` : ''}`,
-  // 직접 등록 화면을 종류 "장소"로 연다. area: 동네 이름을 주면 동네 칸을 채운다 (약속 상세의 [장소 저장하기])
+  // 직접 등록 화면을 종류 "장소"로 연다. area: 동네 이름을 주면 동네 칸을 채운다 (추천 칸의 [직접 적어 저장])
   placeNew: (area) => `/add/manual?type=place${area ? `&area=${encodeURIComponent(area)}` : ''}`,
 
   // 원본 상세와 그 안에서 들어가는 화면

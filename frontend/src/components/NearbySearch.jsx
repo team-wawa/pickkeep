@@ -9,6 +9,7 @@ import { findSavedPlace, mapSearchUrl } from '../utils/places'
 // 약속 상세의 추천 칸(NearbyPlaces)과 약속 저장 뒤 화면(AppointmentRecommend)이 같이 쓴다.
 // - 서버에 카카오 키가 있으면: 앱 안에 목록을 보여 주고, 가게마다 [저장]으로 저장 장소에 넣는다
 // - 키가 없거나 검색이 실패하면: 카카오맵 검색 링크([맛집 찾기]·[카페 찾기])만 보여 준다
+// - [직접 적어 저장]: 목록에 없는 곳(지도에서 더 찾은 곳)을 직접 적어 저장 (동네가 채워진 장소 등록 화면)
 const KINDS = [
   { key: 'food', word: '맛집' },
   { key: 'cafe', word: '카페' },
@@ -20,7 +21,9 @@ const found = new Map()
 // area: 동네 이름
 // saved: 저장 장소 목록 (이미 저장한 곳은 [저장됨]으로 보여 준다). 아직 못 불러왔으면 null
 // onSaved(): 장소를 저장한 뒤 부른다 (부모가 저장 장소 목록을 다시 불러오게)
-export default function NearbySearch({ area, saved, onSaved }) {
+// replace: [직접 적어 저장]으로 갈 때 지금 화면을 방문 기록에서 바꿔치기한다.
+//   약속 저장 뒤 화면에서 쓴다. 안 그러면 장소를 저장하고 돌아올 때 빈 약속 입력 칸으로 돌아온다
+export default function NearbySearch({ area, saved, onSaved, replace = false }) {
   const [kind, setKind] = useState('food')
   // status: loading(찾는 중) | done(목록 있음) | off(검색 꺼짐·실패 → 링크만)
   const [state, setState] = useState({ status: 'loading', places: [] })
@@ -63,6 +66,12 @@ export default function NearbySearch({ area, saved, onSaved }) {
     }
   }
 
+  const saveLink = (
+    <Link className="chip" to={paths.placeNew(area)} replace={replace}>
+      직접 적어 저장
+    </Link>
+  )
+
   if (state.status === 'off') {
     return (
       <div className="nearby-find">
@@ -78,6 +87,7 @@ export default function NearbySearch({ area, saved, onSaved }) {
             {k.word} 찾기
           </a>
         ))}
+        {saveLink}
       </div>
     )
   }
@@ -157,6 +167,7 @@ export default function NearbySearch({ area, saved, onSaved }) {
         >
           카카오맵에서 더 보기
         </a>
+        {saveLink}
       </div>
     </div>
   )

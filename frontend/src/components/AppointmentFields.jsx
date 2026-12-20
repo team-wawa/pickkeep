@@ -87,7 +87,7 @@ export function AppointmentRecommend({ area }) {
         ))
       )}
 
-      <NearbySearch area={area} saved={places} onSaved={load} />
+      <NearbySearch area={area} saved={places} onSaved={load} replace />
 
       <button type="button" className="btn btn-primary appt-submit" onClick={goBack}>
         확인
