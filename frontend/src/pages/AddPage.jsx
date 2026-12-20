@@ -99,6 +99,7 @@ function UploadItem({ item }) {
         )}
       </div>
       <span className={`add-status ${status.cls}`}>
+        {analyzing && <span className="spinner" aria-hidden="true" />}
         {status.label}
         {analyzing && ` ${elapsed}초`}
       </span>
@@ -167,11 +168,18 @@ function TextPaste() {
       />
       <button
         type="button"
-        className="btn btn-primary"
+        className={`btn btn-primary${loading ? ' is-loading' : ''}`}
         disabled={!text.trim() || loading}
         onClick={analyze}
       >
-        {loading ? `분석 중… ${elapsed}초` : '분석하기'}
+        {loading ? (
+          <>
+            <span className="spinner" aria-hidden="true" />
+            분석 중… {elapsed}초
+          </>
+        ) : (
+          '분석하기'
+        )}
       </button>
       {loading && elapsed >= SLOW_SECONDS && (
         <div className="add-notice">

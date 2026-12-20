@@ -98,6 +98,9 @@
   color: var(--c-text-sub);
 }
 .add-status.is-analyzing {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   background: var(--c-primary-soft);
   color: var(--c-primary-text);
 }
