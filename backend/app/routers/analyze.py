@@ -12,7 +12,9 @@ router = APIRouter()
 
 
 @router.post("/analyze")
-async def analyze(
+# async 가 아니라 일반 함수로 둔다. AI 호출이 오래 걸리는 동기 함수라서, async 안에서 부르면
+# 그동안 서버 전체가 멈춘다 (다른 사용자의 홈 화면까지). 일반 함수는 FastAPI가 따로 돌려 준다
+def analyze(
     file: Optional[UploadFile] = File(default=None),
     text: Optional[str] = Form(default=None),
     user_id: Optional[str] = Depends(get_user_id),
@@ -30,7 +32,7 @@ async def analyze(
     if file is not None:
         if file.content_type not in config.ALLOWED_TYPES:
             raise HTTPException(400, f"지원하지 않는 파일 형식입니다: {file.content_type}")
-        data = await file.read()
+        data = file.file.read()
         if len(data) > config.MAX_FILE_MB * 1024 * 1024:
             raise HTTPException(400, f"파일이 너무 큽니다. 최대 {config.MAX_FILE_MB}MB")
         original = {"image_bytes": data, "mime_type": file.content_type}
