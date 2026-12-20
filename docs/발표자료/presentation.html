@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>픽킵 PickKeep 발표</title>
+<style>
+  /* ===== 초록 계열 팔레트 (한 곳에서 색을 통일하려면 여기만 수정) ===== */
+  :root{
+    --green-900:#1b5e20;
+    --green-700:#2e7d32;
+    --green-500:#43a047;
+    --green-300:#81c784;
+    --green-100:#e8f5e9;
+    --ink:#1a2b1f;        /* 본문 글자 */
+    --muted:#5b6b60;      /* 보조 글자 */
+    --bg:#ffffff;
+    --card:#f4faf5;
+    /* 차트에서 여러 계열을 구분할 때 쓰는 초록 톤 사다리 */
+    --series:#1b5e20,#2e7d32,#43a047,#66bb6a,#a5d6a7;
+  }
+
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"Pretendard","Segoe UI","Malgun Gothic",system-ui,sans-serif;
+    color:var(--ink); background:var(--green-900);
+    overflow:hidden;
+  }
+
+  /* ===== 슬라이드 무대 ===== */
+  #deck{position:fixed; inset:0}
+  .slide{
+    position:absolute; inset:0;
+    display:none;
+    flex-direction:column; justify-content:center;
+    padding:7vh 9vw;
+    background:var(--bg);
+    animation:fade .35s ease;
+  }
+  .slide.active{display:flex}
+  @keyframes fade{from{opacity:0; transform:translateY(12px)} to{opacity:1; transform:none}}
+
+  /* 슬라이드는 한 장에 핵심 메시지 하나. 제목을 크게, 본문은 절제해서. */
+  .eyebrow{color:var(--green-700); font-weight:700; letter-spacing:.08em;
+    text-transform:uppercase; font-size:clamp(.8rem,1.4vw,1rem); margin-bottom:1.2rem}
+  h1{font-size:clamp(2.2rem,6vw,4.5rem); line-height:1.08; font-weight:800; letter-spacing:-.02em}
+  h2{font-size:clamp(1.8rem,4.2vw,3.2rem); line-height:1.12; font-weight:800; letter-spacing:-.01em}
+  .lead{font-size:clamp(1.1rem,2.2vw,1.6rem); color:var(--muted); margin-top:1.4rem; max-width:34ch}
+
+  /* ===== 표지 ===== */
+  .cover{background:linear-gradient(135deg,var(--green-900),var(--green-500)); color:#fff}
+  .cover .eyebrow{color:var(--green-100)}
+  .cover .lead{color:rgba(255,255,255,.85)}
+  .cover .meta{margin-top:auto; padding-top:2rem; font-size:clamp(.9rem,1.6vw,1.15rem);
+    color:rgba(255,255,255,.9); display:flex; gap:2rem; flex-wrap:wrap}
+
+  /* ===== 목차 ===== */
+  .toc ol{list-style:none; counter-reset:toc; margin-top:2rem; display:grid; gap:1rem;
+    grid-template-columns:1fr 1fr; max-width:60vw}
+  .toc li{counter-increment:toc; display:flex; align-items:center; gap:1rem;
+    font-size:clamp(1.1rem,2.2vw,1.7rem); font-weight:600; padding:.7rem 0}
+  .toc li::before{content:counter(toc,decimal-leading-zero);
+    color:var(--green-500); font-weight:800; font-size:1.1em; min-width:2.2em}
+
+  /* ===== 구간 표지(본문 섹션 도입부) ===== */
+  .section{background:var(--green-100)}
+  .section h2{color:var(--green-900)}
+
+  /* ===== 마무리 ===== */
+  .closing{background:linear-gradient(135deg,var(--green-700),var(--green-900)); color:#fff}
+  .closing .lead{color:rgba(255,255,255,.85)}
+
+  /* 본문 보조 요소 */
+  ul.points{margin-top:1.8rem; display:grid; gap:1rem; max-width:40ch}
+  ul.points li{list-style:none; position:relative; padding-left:1.8rem;
+    font-size:clamp(1.05rem,2vw,1.4rem); color:var(--ink)}
+  ul.points li::before{content:""; position:absolute; left:0; top:.55em;
+    width:.7rem; height:.7rem; border-radius:2px; background:var(--green-500)}
+  .big-number{font-size:clamp(3rem,10vw,7rem); font-weight:800; color:var(--green-700); line-height:1}
+  .big-number small{display:block; font-size:clamp(1rem,2vw,1.4rem); font-weight:600; color:var(--muted)}
+
+  /* ===== 차트 ===== */
+  .chart{width:100%; max-width:min(72vw,900px); margin-top:2.2rem}
+  .chart svg{width:100%; height:auto; overflow:visible}
+  .chart .axis{stroke:#c8d6cc; stroke-width:1}
+  .chart .grid{stroke:#e4eee7; stroke-width:1}
+  .chart .lbl{fill:var(--muted); font-size:14px}
+  .chart .val{fill:var(--green-900); font-size:14px; font-weight:700}
+  .chart .bar{fill:var(--green-500); transition:.3s}
+  .chart .caption{fill:var(--muted); font-size:13px}
+  .chart .legend{display:flex; gap:1.4rem; flex-wrap:wrap; margin-top:1rem; justify-content:center}
+  .chart .legend span{display:inline-flex; align-items:center; gap:.5rem;
+    font-size:clamp(.85rem,1.5vw,1.05rem); color:var(--muted); font-weight:600}
+  .chart .legend i{width:14px; height:14px; border-radius:3px; display:inline-block}
+
+  /* ===== 하단 진행 표시 / 페이지 번호 ===== */
+  #progress{position:fixed; bottom:0; left:0; height:5px; background:var(--green-500);
+    width:0; transition:width .3s; z-index:10}
+  #counter{position:fixed; bottom:14px; right:20px; font-size:13px; color:var(--muted);
+    z-index:10; font-variant-numeric:tabular-nums}
+  .is-cover #counter,.is-closing #counter,.is-cover #hint,.is-closing #hint{color:rgba(255,255,255,.7)}
+  #hint{position:fixed; bottom:14px; left:20px; font-size:12px; color:var(--muted);
+    z-index:10; opacity:.7}
+
+  @media print{ .slide{display:flex; position:relative; page-break-after:always; height:100vh}
+    #progress,#counter,#hint{display:none} }
+</style>
+</head>
+<body>
+
+<div id="deck">
+
+  <!-- ========== 1. 표지 ========== -->
+  <section class="slide cover active">
+    <div class="eyebrow">team-wawa · 프로젝트 발표</div>
+    <h1>픽킵 PickKeep</h1>
+    <p class="lead">스크린샷 한 장으로 끝내는 일정 정리</p>
+    <div class="meta">
+      <span>김서윤 · 김예진 · 김소은 · 최세연</span>
+      <span>2026. 12. 20</span>
+    </div>
+  </section>
+
+</div>
+
+<div id="progress"></div>
+<div id="counter"></div>
+<div id="hint">← → 방향키로 이동</div>
+
+<script>
+/* ============ 슬라이드 내비게이션 ============ */
+(function(){
+  const slides=[...document.querySelectorAll('.slide')];
+  let i=slides.findIndex(s=>s.classList.contains('active'));
+  if(i<0)i=0;
+  const progress=document.getElementById('progress');
+  const counter=document.getElementById('counter');
+
+  function show(n){
+    i=Math.max(0,Math.min(slides.length-1,n));
+    slides.forEach((s,k)=>s.classList.toggle('active',k===i));
+    progress.style.width=((i+1)/slides.length*100)+'%';
+    counter.textContent=(i+1)+' / '+slides.length;
+    // 진행 표시/번호 색을 현재 슬라이드에 맞추기 위해 클래스 위임
+    document.body.className=slides[i].classList.contains('cover')?'is-cover':
+      slides[i].classList.contains('closing')?'is-closing':'';
+  }
+  function next(){show(i+1)} function prev(){show(i-1)}
+
+  document.addEventListener('keydown',e=>{
+    if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();next()}
+    else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();prev()}
+    else if(e.key==='Home'){show(0)} else if(e.key==='End'){show(slides.length-1)}
+    else if(e.key==='f'||e.key==='F'){document.documentElement.requestFullscreen?.()}
+  });
+  // 클릭/탭으로도 이동 (좌측=이전, 우측=다음)
+  document.addEventListener('click',e=>{ (e.clientX < innerWidth*0.25)?prev():next(); });
+  show(i);
+})();
+
+/* ============ 순수 SVG 차트 (막대 / 꺾은선) — 외부 라이브러리 없음 ============ */
+(function(){
+  const SERIES=getComputedStyle(document.documentElement)
+    .getPropertyValue('--series').split(',').map(s=>s.trim());
+
+  function niceMax(v){ // 눈금이 깔끔하게 떨어지도록 상한 반올림
+    const p=Math.pow(10,Math.floor(Math.log10(v)));
+    return Math.ceil(v/p)*p >= v*1.1 ? Math.ceil(v/p)*p : Math.ceil(v/(p/2))*(p/2);
+  }
+
+  const ns='http://www.w3.org/2000/svg';
+  const el=(t,a)=>{const e=document.createElementNS(ns,t);for(const k in a)e.setAttribute(k,a[k]);return e;};
+
+  document.querySelectorAll('.chart-spec').forEach(tag=>{
+    const spec=JSON.parse(tag.textContent);
+    const host=tag.parentElement;
+
+    // 단일 계열({label,value})과 다중 계열({label,values:[...]})을 하나로 정규화한다.
+    const names = spec.series || [null];              // 계열 이름들 (범례에 표시)
+    const s = names.length;                            // 계열 개수
+    const rows = spec.data.map(d=>({
+      label:d.label,
+      values: d.values!==undefined ? d.values : [d.value]
+    }));
+    const n=rows.length;
+    const allVals = rows.flatMap(r=>r.values);
+    const max=niceMax(Math.max(...allVals));
+    const multi = s>1;                                 // 값 라벨은 단일 계열일 때만(다중은 지저분해짐)
+
+    const W=900,H=460,pad={t:24,r:20,b:56,l:56};
+    const iw=W-pad.l-pad.r, ih=H-pad.t-pad.b;
+    const y=v=> pad.t + ih*(1-v/max);
+    const groupX=k=> pad.l + iw*k/n;                   // k번째 그룹 좌측
+    const groupW= iw/n;
+    const lineX=k=> pad.l + (n>1 ? iw*k/(n-1) : iw/2); // 꺾은선 x
+
+    const svg=el('svg',{viewBox:`0 0 ${W} ${H}`,role:'img'});
+
+    // 가로 눈금선 + Y축 값
+    for(let g=0;g<=4;g++){
+      const gv=max*g/4, gy=y(gv);
+      svg.appendChild(el('line',{class:'grid',x1:pad.l,y1:gy,x2:W-pad.r,y2:gy}));
+      const t=el('text',{class:'lbl',x:pad.l-10,y:gy+5,'text-anchor':'end'});
+      t.textContent=Number.isInteger(gv)?gv:gv.toFixed(0); svg.appendChild(t);
+    }
+    svg.appendChild(el('line',{class:'axis',x1:pad.l,y1:pad.t+ih,x2:W-pad.r,y2:pad.t+ih}));
+
+    if(spec.type==='bar'){
+      // 그룹 안에서 계열별로 막대를 나란히 놓는다.
+      const inner=groupW*0.7, bw=inner/s, off=(groupW-inner)/2;
+      rows.forEach((r,k)=>{
+        r.values.forEach((v,si)=>{
+          const x=groupX(k)+off+si*bw;
+          // 단일 계열이면 그룹 폭을 넉넉히 채워 기존 모양과 비슷하게 보이도록 색은 사다리 순환
+          const fill = multi ? SERIES[si%SERIES.length] : SERIES[k%SERIES.length];
+          svg.appendChild(el('rect',{class:'bar',x:x,y:y(v),width:bw*0.92,
+            height:ih-(y(v)-pad.t),rx:5,fill:fill}));
+          if(!multi){
+            const t=el('text',{class:'val',x:x+bw*0.46,y:y(v)-10,'text-anchor':'middle'});
+            t.textContent=v; svg.appendChild(t);
+          }
+        });
+      });
+    } else { // line — 계열마다 선 하나
+      for(let si=0;si<s;si++){
+        const col=SERIES[si%SERIES.length];
+        const pts=rows.map((r,k)=>[lineX(k),y(r.values[si])]);
+        if(!multi){ // 단일 계열은 면적을 옅게 채워 강조
+          const area=`M${pts[0][0]},${pad.t+ih} `+pts.map(p=>`L${p[0]},${p[1]}`).join(' ')+
+            ` L${pts[n-1][0]},${pad.t+ih} Z`;
+          svg.appendChild(el('path',{d:area,fill:SERIES[2],opacity:.12}));
+        }
+        svg.appendChild(el('path',{d:'M'+pts.map(p=>p.join(',')).join(' L'),
+          fill:'none',stroke:col,'stroke-width':4,'stroke-linejoin':'round','stroke-linecap':'round'}));
+        pts.forEach((p,k)=>{
+          svg.appendChild(el('circle',{cx:p[0],cy:p[1],r:6,fill:'#fff',stroke:col,'stroke-width':3}));
+          if(!multi){
+            const t=el('text',{class:'val',x:p[0],y:p[1]-14,'text-anchor':'middle'});
+            t.textContent=rows[k].values[si]; svg.appendChild(t);
+          }
+        });
+      }
+    }
+    // X축 라벨
+    rows.forEach((r,k)=>{
+      const cx = spec.type==='bar' ? groupX(k)+groupW/2 : lineX(k);
+      const t=el('text',{class:'lbl',x:cx,y:pad.t+ih+28,'text-anchor':'middle'});
+      t.textContent=r.label; svg.appendChild(t);
+    });
+    // 단위 표기
+    if(spec.unit){
+      const u=el('text',{class:'caption',x:pad.l-10,y:pad.t-8,'text-anchor':'end'});
+      u.textContent='('+spec.unit+')'; svg.appendChild(u);
+    }
+    host.appendChild(svg);
+
+    // 다중 계열이면 범례를 SVG 아래에 붙인다.
+    if(multi){
+      const leg=document.createElement('div'); leg.className='legend';
+      names.forEach((nm,si)=>{
+        const sp=document.createElement('span');
+        sp.innerHTML='<i style="background:'+SERIES[si%SERIES.length]+'"></i>'+nm;
+        leg.appendChild(sp);
+      });
+      host.appendChild(leg);
+    }
+  });
+})();
+</script>
+</body>
+</html>
