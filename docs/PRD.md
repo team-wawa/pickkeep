@@ -557,7 +557,7 @@ users (Supabase 익명 로그인)
 | `GET /captures/{id}`                       | 로그인 토큰  | 원본 + 행동 상세. 원본 이미지 주소 `image_url` 포함 (아래 참고)                               | `captures`, `actions`                           | 서윤 · 예진                                          |
 | **`PATCH /captures/{id}` (추가)**          | 로그인 토큰  | 원본 제목·설명 수정                                                                           | `captures`                                      | 서윤 · 소은                                          |
 | **`DELETE /captures/{id}` (추가)**         | 로그인 토큰  | 원본 삭제 (행동·알림·공유 링크·체크 기록도 함께)                                              | `captures`, `actions`, `shares`, `share_checks` | 서윤 · 소은                                          |
-| `POST /appointments`                       | 로그인 토큰  | 약속 등록                                                                                     | `captures`(`manual`) + `actions`(`appointment`) | 서윤 · 소은                                          |
+| `POST /appointments`                       | 로그인 토큰  | 약속 등록                                                                                     | `captures`(`manual`, `chat`) + `actions`(`appointment`) | 서윤 · 소은                                          |
 | **`POST /captures/manual` (추가)**         | 로그인 토큰  | 분석 실패한 캡처를 직접 입력해 저장 (원본 1개 + 행동 여러 개, 12.5 참고)                      | `captures`(`image`) + `actions`                 | 서윤 · 소은                                          |
 | `GET /places?area_tag`                     | 로그인 토큰  | 동네별 저장 장소 / 장소 추천                                                                  | `captures`(`place`, `area_tag`)                 | 서윤 · 소은                                          |
 | `POST /captures/{id}/share`                | 로그인 토큰  | 공유 링크 생성                                                                                | `shares`                                        | 서윤 · 소은                                          |
@@ -804,7 +804,7 @@ Authorization: Bearer <익명 로그인 토큰>
 { "title": "지민이랑 저녁", "datetime": "2026-12-20T09:00:00.000Z", "all_day": false, "area_tag": "성수", "location": null }
 ```
 
-- 원본(`input_type = manual`) 1개 + `appointment` 행동 1개를 만든다. 알림은 기본 2시간 전
+- 원본(`input_type = manual`, 원본 종류 `category = chat` "대화·약속") 1개 + `appointment` 행동 1개를 만든다. 알림은 기본 2시간 전
 - `datetime`은 꼭 필요. 시간대가 없으면 한국 시간
 
 **직접 입력**: `POST /captures/manual` (AI 분석이 실패한 캡처를 사람이 정리)
