@@ -149,7 +149,32 @@ def _normalize(result: dict, now: datetime | None = None) -> dict:
 
         _check_account(action, result["warnings"])
 
+    _drop_year_guess_warnings(result, now)
     return result
+
+
+YEAR_GUESS = re.compile(r"연도|년도")
+
+
+def _drop_year_guess_warnings(result: dict, now: datetime) -> None:
+    """'연도가 없어 추정했어요' 같은 AI 경고는 날짜가 모두 올해이면 뺀다.
+    카톡 공지는 대부분 연도가 없어서 그대로 두면 거의 모든 원본에 노란 경고가 뜬다.
+    내년으로 넘어간 날짜가 있으면 지난 일정일 수도 있어 애매하니 남긴다."""
+    for action in result["actions"]:
+        value = action.get("datetime")
+        if not value:
+            continue
+        try:
+            dt = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=KST)
+        if dt.astimezone(KST).year != now.year:
+            return
+    result["warnings"] = [
+        w for w in result["warnings"] if not (isinstance(w, str) and YEAR_GUESS.search(w))
+    ]
 
 
 def _check_date(action: dict, warnings: list, now: datetime) -> None:
