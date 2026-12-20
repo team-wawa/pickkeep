@@ -104,7 +104,6 @@ function CouponCard({ action, past }) {
       to={paths.capture(action.captureId)}
       className={past ? 'card coupon-card is-ended' : 'card coupon-card'}
     >
-      <span className="coupon-thumb" aria-hidden="true" />
       <div className="coupon-body">
         <div className="card-title">{name}</div>
         <div className="muted">

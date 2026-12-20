@@ -68,7 +68,6 @@ function PlaceCard({ place, area }) {
   return (
     <div className="card place-card">
       <Link to={paths.capture(place.captureId)} className="place-main">
-        <span className="place-thumb" aria-hidden="true" />
         <span className="place-body">
           <span className="card-title">{place.title}</span>
           {place.address && <span className="muted place-location">{place.address}</span>}
