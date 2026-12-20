@@ -167,6 +167,7 @@ def _normalize(result: dict, now: datetime | None = None) -> dict:
 
         # 날짜 검사를 먼저 한다. 읽을 수 없는 날짜는 여기서 비워지므로 알림 시간 계산보다 앞에 둔다
         _check_date(action, result["warnings"], now)
+        _expiry_as_all_day(action)
 
         lead = action.get("lead_time_minutes")
         if action_type == "visit" or not action.get("datetime"):
@@ -197,6 +198,24 @@ def _normalize(result: dict, now: datetime | None = None) -> dict:
 
     _drop_year_guess_warnings(result, now)
     return result
+
+
+def _expiry_as_all_day(action: dict) -> None:
+    """유효기간이 날짜만 있는 쿠폰은 직접 등록한 쿠폰과 같게 맞춘다: 종일 + 기본 알림 시점(3일 전).
+
+    AI는 시각 없는 마감을 23:59 로 주고 알림 시점도 제각각 정해서, 그대로 두면 "전날 23:59" 같은
+    한밤중 알림이 잡힌다. 종일로 바꾸면 DB(compute_notify_at)가 09:00 기준으로 계산한다.
+    "오늘 18시까지"처럼 시각이 적힌 쿠폰은 AI가 준 값을 그대로 둔다.
+    _check_date 뒤에 부른다 (읽을 수 없는 날짜는 이미 비워져 있고, 시간대도 붙어 있다).
+    """
+    if action["action_type"] != "expiry" or not action.get("datetime"):
+        return
+    local = datetime.fromisoformat(str(action["datetime"]).replace("Z", "+00:00")).astimezone(KST)
+    if not action.get("all_day") and (local.hour, local.minute) != (23, 59):
+        return
+    action["all_day"] = True
+    action["lead_time_minutes"] = DEFAULT_LEAD_TIME["expiry"]
+    action["lead_time_reason"] = "기본 알림 시점"
 
 
 YEAR_GUESS = re.compile(r"연도|년도")

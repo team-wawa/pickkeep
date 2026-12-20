@@ -37,6 +37,50 @@ class LeadTimeTest(unittest.TestCase):
         self.assertEqual(action["lead_time_minutes"], DEFAULT_LEAD_TIME["payment"])
 
 
+class ExpiryTest(unittest.TestCase):
+    """유효기간이 날짜만 있는 쿠폰은 직접 등록과 같게: 종일 + 3일 전 (한밤중 알림 방지)"""
+
+    def test_시각_없는_유효기간은_종일과_기본_알림_시점(self):
+        action, _ = run(
+            {
+                "action_type": "expiry",
+                "datetime": "2027-01-15T23:59:00+09:00",
+                "lead_time_minutes": 1440,
+                "lead_time_reason": "하루 전에 알림",
+            }
+        )
+        self.assertTrue(action["all_day"])
+        self.assertEqual(action["lead_time_minutes"], DEFAULT_LEAD_TIME["expiry"])
+        self.assertEqual(action["lead_time_reason"], "기본 알림 시점")
+        self.assertEqual(action["datetime"], "2027-01-15T23:59:00+09:00")  # 날짜는 그대로
+
+    def test_UTC로_온_23시59분도_한국_시간으로_본다(self):
+        action, _ = run({"action_type": "expiry", "datetime": "2027-01-15T14:59:00Z"})
+        self.assertTrue(action["all_day"])
+        self.assertEqual(action["lead_time_minutes"], DEFAULT_LEAD_TIME["expiry"])
+
+    def test_AI가_종일로_준_유효기간도_기본_알림_시점(self):
+        action, _ = run(
+            {"action_type": "expiry", "datetime": "2027-01-15T00:00:00+09:00", "all_day": True, "lead_time_minutes": 60}
+        )
+        self.assertTrue(action["all_day"])
+        self.assertEqual(action["lead_time_minutes"], DEFAULT_LEAD_TIME["expiry"])
+
+    def test_시각이_적힌_유효기간은_그대로(self):
+        action, _ = run({"action_type": "expiry", "datetime": "2026-12-10T18:00:00+09:00", "lead_time_minutes": 120})
+        self.assertFalse(action["all_day"])
+        self.assertEqual(action["lead_time_minutes"], 120)
+
+    def test_다른_종류의_23시59분_마감은_그대로(self):
+        action, _ = run({"lead_time_minutes": 1440})  # payment, 23:59
+        self.assertFalse(action["all_day"])
+        self.assertEqual(action["lead_time_minutes"], 1440)
+
+    def test_날짜_없는_유효기간은_알림_없음(self):
+        action, _ = run({"action_type": "expiry", "datetime": None, "lead_time_minutes": 1440})
+        self.assertIsNone(action["lead_time_minutes"])
+
+
 class DateTest(unittest.TestCase):
     def test_가까운_미래는_그대로(self):
         action, warnings = run({})

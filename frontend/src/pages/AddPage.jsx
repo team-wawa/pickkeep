@@ -8,6 +8,7 @@ import './AddPage.css'
 
 // + 탭 (US-01 캡처 여러 장 올리기, US-02 텍스트 붙여넣기). 모양은 docs/design/screens/03-add.png
 // - 사진을 고르면 최대 3장씩 동시에 분석. 장마다 대기 / 분석 중(지난 초) / 완료 / 실패
+// - 목록 위에 "N장 중 M장 완료 · K장 실패". 실패한 사진은 완료에 넣지 않는다
 // - 분석이 SLOW_SECONDS 넘게 걸리면 "다른 화면에 다녀와도 계속된다"고 안내한다
 // - 사진 목록과 붙여넣은 글 분석은 UploadsProvider 에 있어서 다른 탭에 갔다 와도 이어진다
 // - 완료를 누르면 원본 상세, 실패를 누르면 직접 입력(실패한 사진을 같이 보여 줌), 실패에는 [다시 시도]
@@ -15,7 +16,9 @@ import './AddPage.css'
 export default function AddPage() {
   const { items, addFiles } = useUploads()
   const [overNotice, setOverNotice] = useState('')
-  const doneCount = items.filter((it) => it.status === 'done' || it.status === 'failed').length
+  // 실패한 사진은 완료로 세지 않고 따로 알려 준다
+  const doneCount = items.filter((it) => it.status === 'done').length
+  const failedCount = items.filter((it) => it.status === 'failed').length
 
   return (
     <div className="add">
@@ -46,6 +49,7 @@ export default function AddPage() {
         {items.length > 0 && (
           <div className="muted">
             {items.length}장 중 {doneCount}장 완료
+            {failedCount > 0 && ` · ${failedCount}장 실패`}
           </div>
         )}
         {items.map((it) => (
