@@ -1,24 +1,27 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import ActionSummaryCard from '../components/ActionSummaryCard'
-import UndatedActions from '../components/UndatedActions'
+import UndatedDrawer from '../components/UndatedDrawer'
 import { useActionsInRange } from '../hooks/useActionsInRange'
 import { COLOR_GROUPS, colorGroupOf } from '../utils/actionColors'
-import { addDays, isSameDay, startOfDay } from '../utils/date'
+import { actionTypeLabel } from '../utils/actionLabels'
+import { isPastAction } from '../utils/actionState'
+import { addDays, formatTime, isSameDay, startOfDay } from '../utils/date'
 import { paths } from '../routes'
 import './CalendarPage.css'
 
 // 캘린더 탭 (US-21, US-22). 월 보기 모양은 docs/design/screens/02-calendar.png
-// - [월] [주] [목록] 보기 전환. 주 보기는 고른 날짜가 있는 주(일~토)를 날마다 시간순으로,
-//   목록 보기는 보고 있는 달에서 일정이 있는 날만 날짜순으로 보여준다
+// - [월] [주] [목록] 보기 전환
+//   주 보기: 고른 날짜가 있는 주(일~토) 7일을 표 한 장으로. 하루에 한 줄, 일정은 "시간 제목" 한 줄씩 (색 띠 = 종류)
+//   목록 보기: 보고 있는 달에서 일정이 있는 날만 카드로. 오늘보다 앞선 날은 "지난 일정"으로 접어 둔다
 // - 헤더: ‹ 2026년 12월 [오늘] ›. [오늘]은 다른 달이나 다른 날짜를 보고 있을 때만 보인다
 // - 월 그리드: 행동이 있는 날짜에 종류별 색 점 (다른 종류만 최대 3개, 시간 순. 완료한 행동은 회색)
 //   신뢰도 표시는 결과 확인 화면·원본 상세에서만 한다
 // - 달력 아래에 색 범례 한 줄
 // - 날짜를 누르면 아래에 그날의 행동 카드 목록. 카드를 누르면 원본 상세
 // - [이 날 약속 추가]: 고른 날짜를 채운 채 약속 등록 화면을 연다 (US-22)
-// - 맨 아래: 날짜가 없어 달력에 못 넣는 행동 "날짜 없는 할 일" (세 보기 공통, components/UndatedActions.jsx)
-//   장소 "가보기"(visit)는 저장 장소 탭에서 보므로 달력에도, 이 칸에도 넣지 않는다
+// - 보기 전환 옆 [날짜 없는 할 일 N]: 날짜가 없어 달력에 못 넣는 행동을 오른쪽에서 나오는 창으로 (세 보기 공통, components/UndatedDrawer.jsx)
+//   장소 "가보기"(visit)는 저장 장소 탭에서 보므로 달력에도, 이 창에도 넣지 않는다
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 const MAX_DOTS = 3
 
@@ -58,8 +61,13 @@ export default function CalendarPage() {
   }, [actions, loading])
 
   const items = byDay.get(dayKey(selected)) || []
-  // 목록 보기: 일정이 있는 날만
+  // 목록 보기: 일정이 있는 날만. 오늘보다 앞선 날은 "지난 일정"으로 접는다
   const listDays = [...byDay.values()].map((list) => startOfDay(list[0].datetime))
+  const pastDays = listDays.filter((date) => date < today)
+  const comingDays = listDays.filter((date) => date >= today)
+  const pastCount = pastDays.reduce((sum, date) => sum + byDay.get(dayKey(date)).length, 0)
+  // 지난 달을 보고 있으면 전부 지난 일정이라 처음부터 펼쳐 둔다
+  const monthIsPast = month < firstOfMonth(today)
 
   // ‹ › : 주 보기는 한 주씩, 월·목록 보기는 한 달씩
   function move(delta) {
@@ -130,21 +138,24 @@ export default function CalendarPage() {
         </button>
       </header>
 
-      <div className="cal-views" role="group" aria-label="보기 전환">
-        {VIEWS.map((v) => (
-          <button
-            key={v.key}
-            type="button"
-            className="chip"
-            aria-pressed={view === v.key}
-            onClick={() => {
-              setView(v.key)
-              setMonth(firstOfMonth(selected))
-            }}
-          >
-            {v.label}
-          </button>
-        ))}
+      <div className="cal-toolbar">
+        <div className="cal-views" role="group" aria-label="보기 전환">
+          {VIEWS.map((v) => (
+            <button
+              key={v.key}
+              type="button"
+              className="chip"
+              aria-pressed={view === v.key}
+              onClick={() => {
+                setView(v.key)
+                setMonth(firstOfMonth(selected))
+              }}
+            >
+              {v.label}
+            </button>
+          ))}
+        </div>
+        <UndatedDrawer />
       </div>
 
       {view === 'month' && (
@@ -173,14 +184,7 @@ export default function CalendarPage() {
                 ),
               )}
             </div>
-            <ul className="cal-legend" aria-label="점 색 설명">
-              {COLOR_GROUPS.map((group) => (
-                <li key={group.key}>
-                  <span className="cal-dot" data-kind={group.key} aria-hidden="true" />
-                  {group.label}
-                </li>
-              ))}
-            </ul>
+            <Legend />
           </section>
 
           <section className="stack">
@@ -203,56 +207,146 @@ export default function CalendarPage() {
       )}
 
       {view === 'week' && (
-        <div className="stack cal-days">
+        <>
           {status}
-          {ready &&
-            week.map((date) => (
-              <DaySection
-                key={date.getTime()}
-                date={date}
-                list={byDay.get(dayKey(date)) || []}
-                isToday={isSameDay(date, today)}
-                now={now}
-              />
-            ))}
-        </div>
+          {ready && (
+            <section className="card cal-week" aria-label="주간 일정">
+              {week.map((date) => (
+                <WeekRow
+                  key={date.getTime()}
+                  date={date}
+                  list={byDay.get(dayKey(date)) || []}
+                  isToday={isSameDay(date, today)}
+                  now={now}
+                />
+              ))}
+              <Legend />
+            </section>
+          )}
+        </>
       )}
 
       {view === 'list' && (
         <div className="stack cal-days">
           {status}
           {ready && listDays.length === 0 && <div className="empty">이번 달 일정이 없어요</div>}
+          {ready && pastDays.length > 0 && (
+            // key: 달을 넘기면 접힘 상태를 처음으로 되돌린다
+            <details key={month.getTime()} className="fold cal-past" open={monthIsPast}>
+              <summary>
+                <h2 className="section-title">
+                  지난 일정<span className="section-count">{pastCount}개</span>
+                </h2>
+                <span className="chev" aria-hidden="true" />
+              </summary>
+              <div className="stack cal-days">
+                {pastDays.map((date) => (
+                  <DaySection
+                    key={date.getTime()}
+                    date={date}
+                    list={byDay.get(dayKey(date))}
+                    today={today}
+                    now={now}
+                    nested
+                  />
+                ))}
+              </div>
+            </details>
+          )}
           {ready &&
-            listDays.map((date) => (
+            comingDays.map((date) => (
               <DaySection
                 key={date.getTime()}
                 date={date}
                 list={byDay.get(dayKey(date))}
-                isToday={isSameDay(date, today)}
+                today={today}
                 now={now}
               />
             ))}
+          {ready && pastDays.length > 0 && comingDays.length === 0 && !monthIsPast && (
+            <div className="empty">이번 달에 남은 일정이 없어요</div>
+          )}
         </div>
       )}
-
-      <UndatedActions />
     </div>
   )
 }
 
-// 주·목록 보기의 하루 묶음: 날짜 제목 + 그날 행동 카드 (없으면 "일정 없음")
-function DaySection({ date, list, isToday, now }) {
+// 색 설명 한 줄 (월 보기의 점, 주 보기의 색 띠 공용)
+function Legend() {
   return (
-    <section className="cal-day-section">
-      <h2 className={isToday ? 'section-title is-today' : 'section-title'}>
-        {dayTitle(date)}
-        {isToday && ' · 오늘'}
+    <ul className="cal-legend" aria-label="색 설명">
+      {COLOR_GROUPS.map((group) => (
+        <li key={group.key}>
+          <span className="cal-dot" data-kind={group.key} aria-hidden="true" />
+          {group.label}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+// 주 보기의 하루 한 줄: 왼쪽에 요일·날짜, 오른쪽에 그날 일정을 "시간 제목" 한 줄씩
+// 일정이 없는 날도 줄은 남겨서 한 주가 표처럼 보인다
+function WeekRow({ date, list, isToday, now }) {
+  const dateClass = ['cal-week-date', date.getDay() === 0 && 'is-sun', isToday && 'is-today']
+    .filter(Boolean)
+    .join(' ')
+  return (
+    <div className="cal-week-row">
+      <h2 className={dateClass} aria-label={`${dayTitle(date)}${isToday ? ', 오늘' : ''}`}>
+        <span className="cal-week-name">{WEEKDAYS[date.getDay()]}</span>
+        <span className="cal-week-num">{date.getDate()}</span>
       </h2>
       {list.length === 0 ? (
-        <p className="muted cal-none">일정 없음</p>
+        <p className="cal-week-none">일정 없음</p>
       ) : (
-        list.map((a) => <ActionSummaryCard key={a.id} action={a} now={now} />)
+        <ul className="cal-week-items">
+          {list.map((a) => (
+            <li key={a.id}>
+              <WeekItem action={a} now={now} />
+            </li>
+          ))}
+        </ul>
       )}
+    </div>
+  )
+}
+
+// 주 보기의 일정 한 줄. 색 띠로 종류를 보여 주고, 누르면 원본 상세
+// 완료한 일정은 흐리게 + 취소선, 지난 일정은 종류 색 없이 회색 (종류는 aria-label 로도 알린다)
+function WeekItem({ action, now }) {
+  const time = action.allDay ? '종일' : formatTime(action.datetime)
+  const done = action.status === 'done'
+  const state = done ? ' is-done' : isPastAction(action, now) ? ' is-past' : ''
+  return (
+    <Link
+      to={paths.capture(action.captureId)}
+      className={`cal-week-item${state}`}
+      data-kind={colorGroupOf(action.type)}
+      aria-label={`${actionTypeLabel(action.type)}, ${time}, ${action.title}${done ? ', 완료' : ''}`}
+    >
+      <span className="cal-week-time">{time}</span>
+      <span className="cal-week-title">{action.title}</span>
+    </Link>
+  )
+}
+
+// 목록 보기의 하루 묶음: 날짜 제목 + 그날 행동 카드
+// 제목 옆에 오늘 / 내일 / D-3 처럼 남은 날을 붙인다. nested: "지난 일정" 안이면 제목을 한 단계 낮춘다
+function DaySection({ date, list, today, now, nested = false }) {
+  const Title = nested ? 'h3' : 'h2'
+  const left = Math.round((date - today) / 86400000)
+  return (
+    <section className="cal-day-section">
+      <Title className={left === 0 ? 'section-title is-today' : 'section-title'}>
+        {dayTitle(date)}
+        {left === 0 && ' · 오늘'}
+        {left > 0 && <span className="section-count">{left === 1 ? '내일' : `D-${left}`}</span>}
+      </Title>
+      {list.map((a) => (
+        <ActionSummaryCard key={a.id} action={a} now={now} />
+      ))}
     </section>
   )
 }
