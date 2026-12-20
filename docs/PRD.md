@@ -819,6 +819,23 @@ Authorization: Bearer <익명 로그인 토큰>
 | `location`      | 행동  | 300자 | 장소의 주소·위치, 기프티콘의 사용처, 티켓의 관람 장소                                                                        |
 | `quick_actions` | 행동  | 5개까지 | 실행 버튼. 기프티콘 [쿠폰 번호 복사], 티켓 [예매 페이지 열기]. 한 개는 `type`(`link`·`copy`·`call`), `label`(30자), `value`(300자) |
 
+```json
+{
+  "category": "gifticon",
+  "title": "아메리카노 T",
+  "actions": [
+    {
+      "title": "아메리카노 T 사용하기",
+      "action_type": "expiry",
+      "datetime": "2026-12-31T14:59:00.000Z",
+      "all_day": true,
+      "location": "스타벅스",
+      "quick_actions": [{ "type": "copy", "label": "쿠폰 번호 복사", "value": "1234 5678 9012" }]
+    }
+  ]
+}
+```
+
 **응답 (201, 약속·직접 입력 공통)**: `{ "capture_id": "uuid", "actions": [행동, …] }` (행동 모양은 `GET /captures/{id}`의 `actions`와 같다)
 
 **오류**: 401 로그인 토큰 없음·틀림, 422 제목이 비었거나 모르는 종류·칸, 할 일 21개 이상, 500 DB 저장 실패, 503 Supabase 설정 없음
