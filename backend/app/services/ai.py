@@ -3,6 +3,7 @@
 import copy
 import json
 import re
+import time
 from datetime import datetime, timedelta, timezone
 
 from app import config
@@ -62,15 +63,39 @@ def _analyze(content) -> dict:
     client = genai.Client(api_key=config.GEMINI_API_KEY)
     today = datetime.now(KST).strftime("%Y-%m-%d (%a)")
 
+    thinking = (
+        types.ThinkingConfig(thinking_level=config.GEMINI_THINKING_LEVEL.upper())
+        if config.GEMINI_THINKING_LEVEL
+        else None
+    )
+    attempt = 0
+
     def ask() -> str:
-        response = client.models.generate_content(
-            model=config.GEMINI_MODEL,
-            contents=[content, ANALYZE_PROMPT.format(today=today)],
-            config=types.GenerateContentConfig(
-                response_mime_type="application/json",
-                response_schema=AnalyzeResult,  # 필드 누락·형식 깨짐 방지
-            ),
-        )
+        nonlocal attempt
+        attempt += 1
+        started = time.perf_counter()
+        try:
+            response = client.models.generate_content(
+                model=config.GEMINI_MODEL,
+                contents=[content, ANALYZE_PROMPT.format(today=today)],
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    response_schema=AnalyzeResult,  # 필드 누락·형식 깨짐 방지
+                    thinking_config=thinking,
+                ),
+            )
+        finally:
+            # 분석이 느릴 때 어디서 걸리는지 Render 로그에서 보려고 남긴다
+            print(
+                f"[AI 시간] {attempt}번째 호출 {time.perf_counter() - started:.1f}초 "
+                f"(모델 {config.GEMINI_MODEL}, thinking {config.GEMINI_THINKING_LEVEL or '기본'})"
+            )
+        usage = getattr(response, "usage_metadata", None)
+        if usage:
+            print(
+                f"[AI 토큰] 입력 {usage.prompt_token_count} · 생각 {usage.thoughts_token_count} "
+                f"· 답 {usage.candidates_token_count}"
+            )
         return response.text
 
     result = _parse_with_retry(ask)
