@@ -1,4 +1,9 @@
-// 저장 장소를 다루는 작은 함수들 (일정의 장소 담기 #160)
+// 저장 장소를 다루는 작은 함수들 (일정의 장소 담기 #160, 근처 찾기 #161)
+
+// 카카오맵 검색 주소 (API 키 없이 검색 화면으로 보낸다)
+export function mapSearchUrl(query) {
+  return `https://map.kakao.com/link/search/${encodeURIComponent(query)}`
+}
 
 // 비교용 글자: 앞뒤·중간 공백을 없앤다 ("강남역  고깃집" 과 "강남역 고깃집" 을 같게)
 function plain(text) {

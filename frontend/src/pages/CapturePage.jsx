@@ -172,7 +172,9 @@ function TodoSection({ capture, share, onChange }) {
         />
       ))}
       {/* 분석으로 만든 약속에도 같은 동네 저장 장소 추천 (#124) */}
-      {shouldRecommend(capture) && <NearbyPlaces capture={capture} />}
+      {shouldRecommend(capture) && (
+        <NearbyPlaces capture={capture} places={loaded ? places : null} />
+      )}
     </>
   )
 }

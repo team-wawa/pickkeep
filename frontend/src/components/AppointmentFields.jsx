@@ -4,6 +4,7 @@ import { getPlaces } from '../api/places'
 import { paths } from '../routes'
 import { areaKey } from '../utils/area'
 import AreaField from './AreaField'
+import { FindNearby } from './NearbyPlaces'
 import './AppointmentFields.css'
 
 // 직접 입력 화면에서 종류를 "약속"으로 고르면 나오는 칸 (US-10). 모양은 docs/design/screens/15-appointment-new.png
@@ -80,6 +81,8 @@ export function AppointmentRecommend({ area }) {
           </div>
         ))
       )}
+
+      <FindNearby area={area} />
 
       <button type="button" className="btn btn-primary appt-submit" onClick={goBack}>
         확인

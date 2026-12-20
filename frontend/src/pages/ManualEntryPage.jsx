@@ -162,9 +162,12 @@ export default function ManualEntryPage() {
   // 실패한 캡처를 적는 중이면 약속 칸으로 바꾸지 않는다 (사진을 약속에 붙일 수 없음)
   const canAppointment = !state?.imageUrl
   const dateParam = validDate(searchParams.get('date'))
-  const [category, setCategory] = useState(() =>
-    canAppointment && searchParams.get('type') === 'appointment' ? APPOINTMENT : 'notice',
-  )
+  // 약속 상세의 [장소 저장하기]: 주소의 ?type=place&area=성수 로 종류 "장소"와 동네 칸을 채운다
+  const typeParam = searchParams.get('type')
+  const [category, setCategory] = useState(() => {
+    if (typeParam === 'place') return 'place'
+    return canAppointment && typeParam === 'appointment' ? APPOINTMENT : 'notice'
+  })
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [organizer, setOrganizer] = useState('')
@@ -179,7 +182,10 @@ export default function ManualEntryPage() {
     venue: '',
     link: '',
   }))
-  const [place, setPlace] = useState({ area: '', location: '' })
+  const [place, setPlace] = useState(() => ({
+    area: (searchParams.get('area') || '').slice(0, 50),
+    location: '',
+  }))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [savedArea, setSavedArea] = useState(null) // 약속 저장이 끝난 동네 이름
