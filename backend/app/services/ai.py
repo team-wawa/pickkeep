@@ -160,7 +160,7 @@ def _check_date(action: dict, warnings: list, now: datetime) -> None:
 
     title = action.get("title") or "행동"
     try:
-        dt = datetime.fromisoformat(value)
+        dt = datetime.fromisoformat(str(value).replace("Z", "+00:00"))  # 끝의 Z(UTC)도 읽게 (Python 3.10 대비)
     except (TypeError, ValueError):
         # 날짜로 읽을 수 없는 값은 비워 둔다 (그대로 두면 DB 저장이 실패한다)
         action["datetime"] = None
@@ -168,7 +168,10 @@ def _check_date(action: dict, warnings: list, now: datetime) -> None:
         warnings.append(f"'{title}'의 날짜를 읽지 못했어요. 직접 확인해 주세요.")
         return
     if dt.tzinfo is None:
+        # 시간대가 없으면 한국 시간으로 보고 +09:00 을 붙여서 다시 써 둔다 (#136)
+        # 그대로 두면 DB(timestamptz)가 UTC 로 받아들여 9시간 밀려 저장되고 알림도 늦어진다
         dt = dt.replace(tzinfo=KST)
+        action["datetime"] = dt.isoformat()
 
     if action.get("all_day"):
         is_past = dt.astimezone(KST).date() < now.date()  # 종일 일정은 날짜만 비교
