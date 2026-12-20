@@ -37,6 +37,16 @@ class QuickActionsTest(unittest.TestCase):
         self.assertEqual(public_quick_actions([ACCOUNT, FORM], include_account=False), [FORM])
         self.assertEqual(public_quick_actions([ACCOUNT, FORM], include_account=True), [ACCOUNT, FORM])
 
+    def test_이름에_계좌가_없어도_값이_계좌번호면_뺀다(self):
+        # 예) AI가 "입금처 복사"처럼 이름을 다르게 붙인 경우 (#143 리뷰)
+        deposit = {"type": "copy", "label": "입금처 복사", "value": "농협 352-1234-5678-91 학생회"}
+        self.assertEqual(public_quick_actions([deposit, FORM], include_account=False), [FORM])
+        self.assertEqual(public_quick_actions([deposit], include_account=True), [deposit])
+
+    def test_전화번호_복사는_그대로(self):
+        phone = {"type": "copy", "label": "연락처 복사", "value": "010-1234-5678"}
+        self.assertEqual(public_quick_actions([phone], include_account=False), [phone])
+
     def test_계좌가_아닌_복사_버튼은_그대로(self):
         self.assertEqual(public_quick_actions([CODE, CALL], include_account=False), [CODE, CALL])
 
@@ -132,6 +142,45 @@ class SharedPageTest(unittest.TestCase):
     def test_공유_항목_설정이_없으면_계좌번호는_숨긴다(self):
         page = to_shared_page(capture(self.ACTIONS), {}, [])
         self.assertTrue(all(not a["quick_actions"] or a["id"] == "a-event" for a in page["actions"]))
+
+
+class SharedPageMaskTest(unittest.TestCase):
+    """계좌번호를 공유하지 않으면 글 속 계좌번호도 가린다 (#138)"""
+
+    CAPTURE = {
+        "title": "MT 참가비 안내 (농협 352-1234-5678-91)",
+        "summary": "참가비 2만원은 농협 352-1234-5678-91 학생회로. 문의 010-1234-5678",
+        "actions": [
+            {
+                "id": "a1",
+                "action_type": "payment",
+                "title": "352-1234-5678-91로 입금하기",
+                "datetime": "2026-12-12T14:59:00+00:00",
+                "all_day": True,
+                "location": None,
+                "requirements": ["입금자명: 학번+이름"],
+                "quick_actions": [],
+                "capacity": None,
+            }
+        ],
+    }
+
+    def page(self, include_account):
+        return to_shared_page(self.CAPTURE, {"include_fields": {"account": include_account}}, [])
+
+    def test_공유하지_않으면_제목·요약·행동_제목의_계좌번호를_가린다(self):
+        page = self.page(False)
+        self.assertNotIn("352-1234-5678-91", str(page))
+        self.assertEqual(page["title"], "MT 참가비 안내 (농협 ***)")
+        self.assertEqual(page["actions"][0]["title"], "***로 입금하기")
+
+    def test_전화번호는_가리지_않는다(self):
+        self.assertIn("010-1234-5678", self.page(False)["summary"])
+
+    def test_공유하기로_했으면_그대로(self):
+        page = self.page(True)
+        self.assertIn("352-1234-5678-91", page["summary"])
+        self.assertEqual(page["actions"][0]["title"], "352-1234-5678-91로 입금하기")
 
 
 if __name__ == "__main__":
