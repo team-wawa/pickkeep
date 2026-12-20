@@ -5,6 +5,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import httpx
 from fastapi.testclient import TestClient
 
 from app import config
@@ -153,6 +154,8 @@ class FakeTable:
         self.store.setdefault(self.name, []).append(rows)
         return SimpleNamespace(execute=lambda: None)
 
+    upsert = insert
+
 
 class FakeSupabase:
     def __init__(self):
@@ -200,6 +203,86 @@ class SaveCaptureTest(unittest.TestCase):
         self.assertEqual(capture["input_type"], "image")
         self.assertEqual(capture["image_path"], f"{capture_id}.png")
         self.assertIsNone(capture["raw_text"])
+
+
+class FlakySupabase(FakeSupabase):
+    """처음 fail_times 번은 actions 저장에서 연결이 끊긴다 (captures·이미지는 이미 저장된 뒤)"""
+
+    def __init__(self, fail_times):
+        super().__init__()
+        self.fail_times = fail_times
+
+    def table(self, name):
+        table = FakeTable(self.inserted, name)
+        if name == "actions" and self.fail_times > 0:
+            self.fail_times -= 1
+
+            def broken(rows):
+                raise httpx.RemoteProtocolError("Server disconnected")
+
+            table.upsert = broken
+        return table
+
+
+class SaveRetryTest(unittest.TestCase):
+    """여러 장을 동시에 저장하다 Supabase 연결이 끊겨도 한 번 더 저장하고, 중복은 안 생긴다"""
+
+    def save(self, fake):
+        with patch.object(db, "get_client", lambda: fake):
+            return db.save_capture(
+                SaveCaptureTest.RESULT, image_bytes=b"img", mime_type="image/png", user_id="u"
+            )
+
+    def test_연결이_한_번_끊기면_같은_id로_다시_저장(self):
+        fake = FlakySupabase(fail_times=1)
+        capture_id = self.save(fake)
+        # 첫 시도·두 번째 시도 모두 같은 캡처 id 와 같은 이미지 경로로 덮어쓴다
+        self.assertEqual({c["id"] for c in fake.inserted["captures"]}, {capture_id})
+        self.assertEqual(set(fake.uploaded), {f"{capture_id}.png"})
+        # 행동은 두 번째 시도에 한 번만 저장되고, id 가 정해져 있다
+        self.assertEqual(len(fake.inserted["actions"]), 1)
+        self.assertTrue(fake.inserted["actions"][0][0]["id"])
+
+    def test_두_번_다_끊기면_실패를_알린다(self):
+        with self.assertRaises(httpx.TransportError):
+            self.save(FlakySupabase(fail_times=2))
+
+
+class FakeApiError(Exception):
+    """google.genai.errors.APIError 흉내: code 에 HTTP 상태 코드"""
+
+    def __init__(self, code):
+        super().__init__(f"{code} error")
+        self.code = code
+
+
+class BusyRetryTest(unittest.TestCase):
+    """구글 서버가 바쁘면(503) 기다렸다 다시 부르고, 사용량 초과(429)는 바로 실패"""
+
+    def run_with(self, errors):
+        calls, waits = [], []
+
+        def call():
+            calls.append(1)
+            if errors:
+                raise errors.pop(0)
+            return "ok"
+
+        try:
+            result = ai._retry_when_busy(call, waits=(2, 5), sleep=waits.append)
+        except FakeApiError as e:
+            result = e.code
+        return result, len(calls), waits
+
+    def test_503이면_기다렸다_다시(self):
+        self.assertEqual(self.run_with([FakeApiError(503)]), ("ok", 2, [2]))
+
+    def test_계속_503이면_세_번_부르고_포기(self):
+        errors = [FakeApiError(503), FakeApiError(503), FakeApiError(503)]
+        self.assertEqual(self.run_with(errors), (503, 3, [2, 5]))
+
+    def test_429는_다시_부르지_않음(self):
+        self.assertEqual(self.run_with([FakeApiError(429)]), (429, 1, []))
 
 
 if __name__ == "__main__":
