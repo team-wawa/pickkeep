@@ -55,6 +55,16 @@
   --c-act-other: #6b7a99;
   --c-act-done: #c9ced8; /* 완료한 행동의 점 */
 
+  /* 동네 이름표 색: 저장 장소 탭 (utils/area.js 의 areaColors() 가 번호를 고른다) */
+  --c-area-1: #2f5bea;
+  --c-area-2: #d9730d;
+  --c-area-3: #8250df;
+  --c-area-4: #1f9d6b;
+  --c-area-5: #d6336c;
+  --c-area-6: #0e8fb0;
+  --c-area-7: #5f9a12;
+  --c-area-8: #b08900;
+
   /* 모서리 */
   --r-card: 14px;
   --r-btn: 12px;
