@@ -63,7 +63,7 @@ export default function ActionCard({ action, share, imageUrl, showCapacity, onCh
 
       <QuickActions action={action} imageUrl={imageUrl} />
 
-      {showCapacity && (
+      {showCapacity && CAPACITY_TYPES.includes(action.type) && (
         <CapacityRow action={action} saving={saving} onSave={(capacity) => save({ capacity })} />
       )}
 
@@ -186,14 +186,27 @@ function QuickButton({ quick, action, imageUrl, onCopy }) {
   )
 }
 
+// 참여 인원이 의미 있는 행동 종류 (입금·제출·만료에는 인원 칸을 보여 주지 않는다)
+const CAPACITY_TYPES = ['event', 'ticketing', 'appointment', 'other']
+
 // 공유 전: 참여 가능 인원 미리 넣기. 비워 두면 제한 없음
+// 처음에는 작은 버튼만 보이고, 누르거나 이미 인원을 넣었으면 입력 칸을 연다
 function CapacityRow({ action, saving, onSave }) {
   const [capacity, setCapacity] = useState(action.capacity ?? '')
+  const [open, setOpen] = useState(action.capacity != null)
 
   function saveCapacity() {
     const value = toCapacity(capacity)
     if (value === undefined) return setCapacity(action.capacity ?? '') // 잘못된 값은 되돌림
     if (value !== action.capacity) onSave(value)
+  }
+
+  if (!open) {
+    return (
+      <button type="button" className="chip action-capacity-open" onClick={() => setOpen(true)}>
+        + 참여 인원 제한
+      </button>
+    )
   }
 
   return (
@@ -252,22 +265,26 @@ function ShareProgress({ action, share, saving, onCapacity }) {
         <span className="chev" aria-hidden="true" />
       </summary>
       <div className="stack">
-        <label className="action-capacity">
-          참여 가능 인원
-          <input
-            className="input"
-            type="number"
-            min="1"
-            inputMode="numeric"
-            placeholder="선택"
-            value={capacity}
-            disabled={saving}
-            onChange={(e) => setCapacity(e.target.value)}
-            onBlur={saveCapacity}
-          />
-          명
-        </label>
-        <span className="muted">넣으면 참여/미참여 인원이 보여요</span>
+        {CAPACITY_TYPES.includes(action.type) && (
+          <>
+            <label className="action-capacity">
+              참여 가능 인원
+              <input
+                className="input"
+                type="number"
+                min="1"
+                inputMode="numeric"
+                placeholder="선택"
+                value={capacity}
+                disabled={saving}
+                onChange={(e) => setCapacity(e.target.value)}
+                onBlur={saveCapacity}
+              />
+              명
+            </label>
+            <span className="muted">넣으면 참여/미참여 인원이 보여요</span>
+          </>
+        )}
 
         <div className="action-share-label">완료한 사람</div>
         <Names names={doneNames} empty="아직 없어요" />
