@@ -73,11 +73,11 @@ export default function CapturePage() {
         <button
           type="button"
           className="capture-thumb"
-          aria-label="원본 이미지 크게 보기"
+          aria-label={capture.imageUrl ? '원본 이미지 크게 보기' : '붙여넣은 원문 보기'}
           onClick={() => setViewImage(true)}
-          disabled={!capture.imageUrl}
+          disabled={!capture.imageUrl && !capture.rawText}
         >
-          {capture.imageUrl ? <img src={capture.imageUrl} alt="" /> : '원본 없음'}
+          <Thumb capture={capture} />
         </button>
       </div>
 
@@ -137,7 +137,12 @@ export default function CapturePage() {
 
       <DeleteSection capture={capture} shared={Boolean(share)} />
 
-      {viewImage && <ImageViewer src={capture.imageUrl} onClose={() => setViewImage(false)} />}
+      {viewImage &&
+        (capture.imageUrl ? (
+          <ImageViewer src={capture.imageUrl} onClose={() => setViewImage(false)} />
+        ) : (
+          <TextViewer text={capture.rawText} onClose={() => setViewImage(false)} />
+        ))}
     </main>
   )
 }
@@ -350,6 +355,28 @@ function DeleteSection({ capture, shared }) {
           삭제
         </button>
       </div>
+    </div>
+  )
+}
+
+// 원본 썸네일: 이미지 > 붙여넣은 원문 앞부분 > 직접 등록 > 원본 없음
+function Thumb({ capture }) {
+  if (capture.imageUrl) return <img src={capture.imageUrl} alt="" />
+  if (capture.rawText) return <span className="capture-thumb-text">{capture.rawText}</span>
+  if (capture.inputType === 'manual') return '직접 등록'
+  return '원본 없음'
+}
+
+// 붙여넣은 원문 화면 가득 보기. 글을 고르거나 스크롤할 수 있게 글 상자를 눌러도 닫히지 않음
+function TextViewer({ text, onClose }) {
+  return (
+    <div className="capture-viewer" role="dialog" aria-label="붙여넣은 원문" onClick={onClose}>
+      <div className="capture-viewer-text" onClick={(e) => e.stopPropagation()}>
+        {text}
+      </div>
+      <button type="button" className="chip capture-viewer-close" onClick={onClose}>
+        닫기
+      </button>
     </div>
   )
 }

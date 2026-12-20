@@ -51,6 +51,20 @@
 .capture-thumb:disabled {
   cursor: default;
 }
+/* 붙여넣은 글 원본: 썸네일 칸에 원문 앞부분을 작게 */
+.capture-thumb-text {
+  display: block;
+  height: 100%;
+  padding: 6px;
+  overflow: hidden;
+  background: var(--c-surface);
+  color: var(--c-text-sub);
+  font-size: 9px;
+  line-height: 1.35;
+  text-align: left;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
 
 /* 눌러서 고치는 제목·설명 */
 .capture-editable {
@@ -187,6 +201,20 @@ textarea.capture-edit {
   gap: 12px;
   padding: 16px;
   background: rgba(0, 0, 0, 0.85);
+}
+.capture-viewer-text {
+  width: 100%;
+  max-width: 480px;
+  max-height: 80vh;
+  overflow: auto;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 .capture-viewer img {
   max-width: 100%;
