@@ -42,6 +42,36 @@ export async function savePlaceFromAction({ location, areaTag, from }) {
   })
 }
 
+// 동네 근처 맛집·카페 (GET /places/nearby). kind: 'food'(맛집) | 'cafe'(카페)
+// 돌려주는 값 { enabled, places: [{ id, name, category, address, url }] }
+// enabled 가 false 면 서버에 카카오 키가 없는 것. 화면은 카카오맵 링크만 보여 준다
+export async function getNearbyPlaces(area, kind) {
+  const params = new URLSearchParams({ area, kind })
+  const body = await apiFetch(`/places/nearby?${params}`)
+  return { enabled: Boolean(body?.enabled), places: body?.places ?? [] }
+}
+
+// 근처에서 찾은 장소(getNearbyPlaces 의 1건)를 저장 장소로 담는다. areaTag: 찾을 때 쓴 동네
+export async function saveFoundPlace({ place, areaTag }) {
+  const name = place.name.trim()
+  return saveManualCapture({
+    category: 'place',
+    title: name.slice(0, 200),
+    description: [place.category, '근처에서 찾아 저장한 장소예요'].filter(Boolean).join(' · '),
+    areaTag: areaTag || null,
+    todos: [
+      {
+        title: `${name.slice(0, 196)} 가보기`,
+        actionType: 'visit',
+        date: '',
+        time: '',
+        allDay: false,
+        location: (place.address || '').slice(0, 300),
+      },
+    ],
+  })
+}
+
 // 저장한 장소 전체 (PRD GET /places). 동네별로 묶는 건 화면에서 한다
 export async function getPlaces() {
   const rows = await apiFetch('/places')

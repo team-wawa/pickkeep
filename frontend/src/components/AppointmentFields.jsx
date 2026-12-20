@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useGoBack } from '../hooks/useGoBack'
 import { getPlaces } from '../api/places'
 import { paths } from '../routes'
 import { areaKey } from '../utils/area'
 import AreaField from './AreaField'
-import { FindNearby } from './NearbyPlaces'
+import NearbySearch from './NearbySearch'
 import './AppointmentFields.css'
 
 // 직접 입력 화면에서 종류를 "약속"으로 고르면 나오는 칸 (US-10). 모양은 docs/design/screens/15-appointment-new.png
@@ -45,12 +45,17 @@ export function AppointmentRecommend({ area }) {
   const goBack = useGoBack(paths.add)
   const [places, setPlaces] = useState(null)
 
-  useEffect(() => {
+  // 같은 동네 저장 장소를 불러온다. 근처에서 찾은 장소를 저장한 뒤에도 다시 부른다
+  const load = useCallback(() => {
     const key = areaKey(area)
     getPlaces()
       .then((list) => setPlaces(list.filter((p) => (p.areaKey || areaKey(p.areaTag)) === key)))
       .catch(() => setPlaces([]))
   }, [area])
+
+  useEffect(() => {
+    load()
+  }, [load])
 
   return (
     <div className="app stack">
@@ -82,7 +87,7 @@ export function AppointmentRecommend({ area }) {
         ))
       )}
 
-      <FindNearby area={area} />
+      <NearbySearch area={area} saved={places} onSaved={load} replace />
 
       <button type="button" className="btn btn-primary appt-submit" onClick={goBack}>
         확인

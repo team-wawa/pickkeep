@@ -51,3 +51,8 @@ USE_EMAIL = bool(SMTP_HOST and SMTP_FROM)
 
 # pg_cron 이 POST /reminders/send 를 부를 때 보내는 비밀 값. 비어 있으면 발송 API 를 막는다
 REMINDER_SECRET = os.getenv("REMINDER_SECRET", "").strip()
+
+# 카카오 로컬 API 키 (근처 맛집·카페 검색, GET /places/nearby). 카카오 디벨로퍼스의 REST API 키
+# 비어 있으면 검색을 꺼 두고, 화면은 카카오맵 검색 링크만 보여 준다 (키 없이도 서버가 뜨게)
+KAKAO_REST_API_KEY = os.getenv("KAKAO_REST_API_KEY", "").strip()
+USE_PLACE_SEARCH = bool(KAKAO_REST_API_KEY)
