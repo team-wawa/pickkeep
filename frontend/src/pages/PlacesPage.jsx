@@ -71,7 +71,7 @@ function PlaceCard({ place, area }) {
         <span className="place-thumb" aria-hidden="true" />
         <span className="place-body">
           <span className="card-title">{place.title}</span>
-          {place.location && <span className="muted place-location">{place.location}</span>}
+          {place.address && <span className="muted place-location">{place.address}</span>}
           <span className="muted">{formatSaved(place.savedAt)} 저장</span>
         </span>
       </Link>

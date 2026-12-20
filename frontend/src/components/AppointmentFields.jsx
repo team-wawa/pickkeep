@@ -67,7 +67,7 @@ export function AppointmentRecommend({ area }) {
           <div key={p.captureId} className="card appt-place">
             <span className="appt-place-body">
               <span className="card-title">{p.title}</span>
-              {p.location && <span className="muted">{p.location}</span>}
+              {p.address && <span className="muted">{p.address}</span>}
             </span>
             <a
               className="chip"

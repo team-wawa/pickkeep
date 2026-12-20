@@ -12,7 +12,9 @@ import './ActionCard.css'
 //   참여 가능 인원은 공유할 때만 의미가 있어서 공유 중 현황판 안에서만 넣는다 (#145)
 // onChange(바뀐 행동): 서버에 저장한 뒤 화면 목록을 바꾸라고 알려 준다
 // imageUrl: 원본 이미지 (계좌번호 대조 화면에 넘겨줌)
-export default function ActionCard({ action, share, imageUrl, onChange }) {
+// placeKeep: 일정의 장소를 저장 장소에 담는 버튼 { saved: 이미 담은 장소 | undefined, onSave() }.
+//   없으면 버튼을 안 보여 준다 (장소가 없거나, 저장 장소 목록을 아직 못 불러옴)
+export default function ActionCard({ action, share, imageUrl, placeKeep, onChange }) {
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
   const done = action.status === 'done'
@@ -61,7 +63,7 @@ export default function ActionCard({ action, share, imageUrl, onChange }) {
       {action.location && <div className="action-line">장소: {action.location}</div>}
       {action.evidence && <div className="evidence-box">“{action.evidence}”</div>}
 
-      <QuickActions action={action} imageUrl={imageUrl} />
+      <QuickActions action={action} imageUrl={imageUrl} placeKeep={placeKeep} />
 
       {share && (
         <ShareProgress
@@ -110,10 +112,11 @@ function whenText(action) {
   return text
 }
 
-// 실행 버튼: AI가 뽑은 quick_actions + (장소가 있으면) 지도에서 보기
+// 실행 버튼: AI가 뽑은 quick_actions + (장소가 있으면) 지도에서 보기, 저장 장소에 담기
 // 캘린더에 추가는 P1이라 아직 넣지 않음
-function QuickActions({ action, imageUrl }) {
+function QuickActions({ action, imageUrl, placeKeep }) {
   const [notice, setNotice] = useState('')
+  const [keeping, setKeeping] = useState(false)
 
   async function copy(text) {
     try {
@@ -121,6 +124,20 @@ function QuickActions({ action, imageUrl }) {
       setNotice('복사했어요')
     } catch {
       setNotice('복사하지 못했어요')
+    }
+  }
+
+  // 일정의 장소를 저장 장소 탭에 담는다. 담고 나면 버튼이 [저장 장소에 담김 ›]으로 바뀐다
+  async function keepPlace() {
+    setKeeping(true)
+    setNotice('')
+    try {
+      await placeKeep.onSave()
+      setNotice('저장 장소에 담았어요')
+    } catch {
+      setNotice('담지 못했어요. 잠시 뒤 다시 해 주세요')
+    } finally {
+      setKeeping(false)
     }
   }
 
@@ -140,6 +157,17 @@ function QuickActions({ action, imageUrl }) {
             지도에서 보기
           </a>
         )}
+        {action.location &&
+          placeKeep &&
+          (placeKeep.saved ? (
+            <Link className="chip" to={paths.capture(placeKeep.saved.captureId)}>
+              저장 장소에 담김 ›
+            </Link>
+          ) : (
+            <button type="button" className="chip" disabled={keeping} onClick={keepPlace}>
+              {keeping ? '담는 중…' : '저장 장소에 담기'}
+            </button>
+          ))}
       </div>
       {notice && <div className="muted">{notice}</div>}
     </>

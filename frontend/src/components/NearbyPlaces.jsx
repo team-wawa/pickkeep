@@ -47,7 +47,7 @@ export default function NearbyPlaces({ capture }) {
         <div key={p.captureId} className="card nearby-place">
           <Link to={paths.capture(p.captureId)} className="nearby-body">
             <span className="card-title">{p.title}</span>
-            {p.location && <span className="muted">{p.location}</span>}
+            {p.address && <span className="muted">{p.address}</span>}
           </Link>
           <a
             className="chip"
