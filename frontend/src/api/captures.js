@@ -13,6 +13,8 @@ function toCapture(row) {
     organizer: row.organizer ?? null,
     areaTag: row.area_tag ?? null,
     warnings: row.warnings ?? [],
+    inputType: row.input_type ?? 'image', // image(캡처) / text(붙여넣은 글) / manual(직접 등록)
+    rawText: row.raw_text ?? null, // 붙여넣은 원문 (텍스트로 분석한 원본)
     imageUrl: row.image_url ?? null, // 원본 이미지 주소 (서버가 Storage 경로를 볼 수 있는 주소로 바꿔서 보냄)
     createdAt: row.created_at,
     actions: (row.actions ?? []).map(toActionDetail),
