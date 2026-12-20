@@ -356,3 +356,35 @@
   color: #fff;
   font-size: 13px;
 }
+
+/* 돌아가는 로딩 표시. 글자색(currentColor)을 따라가서 버튼·배지 어디에 넣어도 어울린다
+   <span className="spinner" aria-hidden="true" /> */
+.spinner {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  vertical-align: -0.15em;
+  animation: spinner-turn 0.8s linear infinite;
+}
+@keyframes spinner-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* 움직임 줄이기를 켠 사람에게는 천천히 돌린다 */
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2s;
+  }
+}
+
+/* 분석 중인 버튼: 누를 수는 없지만 흐리게 만들지 않고 로딩 표시를 잘 보이게 */
+.btn.is-loading:disabled {
+  gap: 8px;
+  opacity: 0.85;
+  cursor: progress;
+}
