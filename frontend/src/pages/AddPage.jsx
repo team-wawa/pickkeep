@@ -134,6 +134,7 @@ function TextPaste() {
     setResult(null)
     try {
       setResult(await analyzeText(text))
+      setText('') // 끝난 글을 비워서 [분석하기]를 또 눌러 같은 공지가 두 번 저장되지 않게
     } catch (e) {
       setError(e.message || '분석에 실패했어요')
     } finally {
