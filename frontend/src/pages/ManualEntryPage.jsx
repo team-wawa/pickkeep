@@ -153,7 +153,15 @@ function toLink(value) {
 
 // 서버가 받는 할 일 개수 상한 (PRD 12.5 POST /captures/manual)
 const MAX_TODOS = 20
+// 주소로 이동할 때마다 화면을 새로 만든다 (key). (#165)
+// 이 화면에서 같은 화면의 다른 주소로 갈 때(약속 저장 뒤 [직접 적어 저장] → 장소 등록),
+// 주소만 바뀌고 입력 칸과 "약속을 저장했어요" 화면이 그대로 남는 것을 막는다
 export default function ManualEntryPage() {
+  const { key } = useLocation()
+  return <ManualEntryForm key={key} />
+}
+
+function ManualEntryForm() {
   const { state } = useLocation()
   // 캘린더 [이 날 할 일 추가]: 주소의 ?date=YYYY-MM-DD 로 첫 할 일의 날짜를 채운다
   const [searchParams] = useSearchParams()
@@ -162,7 +170,7 @@ export default function ManualEntryPage() {
   // 실패한 캡처를 적는 중이면 약속 칸으로 바꾸지 않는다 (사진을 약속에 붙일 수 없음)
   const canAppointment = !state?.imageUrl
   const dateParam = validDate(searchParams.get('date'))
-  // 약속 상세의 [장소 저장하기]: 주소의 ?type=place&area=성수 로 종류 "장소"와 동네 칸을 채운다
+  // 추천 칸의 [직접 적어 저장]: 주소의 ?type=place&area=성수 로 종류 "장소"와 동네 칸을 채운다
   const typeParam = searchParams.get('type')
   const [category, setCategory] = useState(() => {
     if (typeParam === 'place') return 'place'
