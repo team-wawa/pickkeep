@@ -9,6 +9,41 @@
   gap: 8px;
 }
 
+/* 동네 이름표 색 (#169). data-area = utils/area.js 의 areaColors() 번호, 색은 tokens.css 의 --c-area-* */
+.badge[data-area] {
+  background: color-mix(in srgb, var(--area) 14%, #fff);
+  color: color-mix(in srgb, var(--area) 70%, #000);
+}
+.badge[data-area='1'] {
+  --area: var(--c-area-1);
+}
+.badge[data-area='2'] {
+  --area: var(--c-area-2);
+}
+.badge[data-area='3'] {
+  --area: var(--c-area-3);
+}
+.badge[data-area='4'] {
+  --area: var(--c-area-4);
+}
+.badge[data-area='5'] {
+  --area: var(--c-area-5);
+}
+.badge[data-area='6'] {
+  --area: var(--c-area-6);
+}
+.badge[data-area='7'] {
+  --area: var(--c-area-7);
+}
+.badge[data-area='8'] {
+  --area: var(--c-area-8);
+}
+/* 동네 미지정 */
+.badge[data-area='none'] {
+  background: var(--c-past-badge-bg);
+  color: var(--c-text-sub);
+}
+
 .card.place-card {
   flex-direction: row;
   align-items: center;

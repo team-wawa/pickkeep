@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { usePlaces } from '../hooks/usePlaces'
-import { areaKey } from '../utils/area'
+import { areaColors, areaKey } from '../utils/area'
 import { paths } from '../routes'
 import './PlacesPage.css'
 
@@ -9,6 +9,7 @@ import './PlacesPage.css'
 // 보여주는 데이터: category place 원본을 area_tag(동네)별로 묶은 목록. 이름, 주소, 저장 날짜
 // - "성수동"·"성수역"·"성수"는 같은 동네로 묶는다 (utils/area.js)
 // - 동네 이름표 + "N곳", 접기·펼치기. 장소가 많은 동네부터
+// - 이름표 색은 동네마다 다르다 (#169). 동네 미지정은 회색
 // - 동네 태그가 없는 장소는 "동네 미지정"으로 맨 아래에 묶는다
 // 실행: [지도에서 보기] = 카카오맵 검색 링크 (API 키 없음). 주소가 있으면 주소로, 없으면 동네 + 이름으로 검색
 // 이동: 장소를 누르면 그 장소의 원본 상세
@@ -48,7 +49,9 @@ function AreaGroup({ group }) {
     <details className="fold" open>
       <summary>
         <h2 className="section-title places-area">
-          <span className="badge">{group.area}</span>
+          <span className="badge" data-area={group.color}>
+            {group.area}
+          </span>
           {group.items.length}곳
         </h2>
         <span className="chev" aria-hidden="true" />
@@ -95,11 +98,23 @@ function groupByArea(places) {
     const area = p.areaKey || areaKey(p.areaTag) || NO_AREA
     map.set(area, [...(map.get(area) || []), p])
   }
-  return [...map.entries()]
-    .map(([area, items]) => ({
-      area,
-      items: [...items].sort((a, b) => new Date(a.savedAt) - new Date(b.savedAt)),
-    }))
+  const groups = [...map.entries()].map(([area, items]) => ({
+    area,
+    items: [...items].sort((a, b) => new Date(a.savedAt) - new Date(b.savedAt)),
+  }))
+
+  // 이름표 색: 먼저 저장한 동네부터 색을 고른다 (새 동네가 생겨도 기존 동네 색은 그대로)
+  const named = groups
+    .filter((g) => g.area !== NO_AREA)
+    .sort(
+      (a, b) =>
+        new Date(a.items[0].savedAt) - new Date(b.items[0].savedAt) ||
+        a.area.localeCompare(b.area, 'ko'),
+    )
+  const colors = areaColors(named.map((g) => g.area))
+
+  return groups
+    .map((g) => ({ ...g, color: colors.get(g.area) ?? 'none' }))
     .sort((a, b) => {
       if (a.area === NO_AREA) return 1
       if (b.area === NO_AREA) return -1
