@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 
 from app import config
 from app.prompts import ANALYZE_PROMPT
+from app.services.ai_errors import is_busy
 from app.services.mock import MOCK_RESULT
 from app.schemas import AnalyzeResult
 
@@ -25,6 +26,9 @@ DEFAULT_LEAD_TIME = {
     "visit": None,        # 날짜 없는 장소 방문은 알림 없음
     "other": 1440,        # 1일 전
 }
+
+# 구글 서버가 바쁠 때(503) 다시 부르기 전에 기다릴 시간 (초). 2번까지 다시 부른다
+BUSY_RETRY_WAITS = (2, 5)
 
 # 이보다 큰 lead_time 은 잘못 나온 값으로 본다 (분)
 MAX_LEAD_TIME = 365 * 24 * 60  # 1년
@@ -71,6 +75,10 @@ def _analyze(content) -> dict:
     attempt = 0
 
     def ask() -> str:
+        # 구글 서버가 바쁘다(503)고 하면 잠깐 기다렸다 다시 부른다. 사용량 초과(429)는 기다려도 안 풀려서 바로 실패
+        return _retry_when_busy(call)
+
+    def call() -> str:
         nonlocal attempt
         attempt += 1
         started = time.perf_counter()
@@ -103,6 +111,19 @@ def _analyze(content) -> dict:
     result = _normalize(result)
     result[AI_RAW_KEY] = raw
     return result
+
+
+def _retry_when_busy(call, waits=BUSY_RETRY_WAITS, sleep=time.sleep):
+    """call() 이 구글 서버 과부하(503 등)로 실패하면 waits 초씩 기다렸다 다시 부른다."""
+    for wait in waits:
+        try:
+            return call()
+        except Exception as e:
+            if not is_busy(e):
+                raise
+            print(f"[AI 재시도] 구글 서버가 바빠서 {wait}초 뒤 다시 불러요")
+            sleep(wait)
+    return call()  # 마지막 시도. 또 실패하면 그대로 던져서 "AI 서버가 바빠요" 안내가 나간다
 
 
 def _parse_with_retry(ask) -> dict:
