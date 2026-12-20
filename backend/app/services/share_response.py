@@ -9,7 +9,7 @@
 
 from datetime import datetime, timezone
 
-from app.services.account_mask import mask_account_numbers
+from app.services.account_mask import has_account_number, mask_account_numbers
 
 
 def is_expired(share: dict, now: datetime | None = None) -> bool:
@@ -24,8 +24,13 @@ def is_expired(share: dict, now: datetime | None = None) -> bool:
 
 
 def _is_account(quick: dict) -> bool:
-    """계좌번호 복사 버튼 (AI 후처리와 같은 기준: copy 이면서 label 에 "계좌")."""
-    return quick.get("type") == "copy" and "계좌" in (quick.get("label") or "")
+    """계좌번호 복사 버튼. 이름에 "계좌"가 있거나, 이름이 달라도 값에 계좌번호가 들어 있으면 (#143 리뷰)
+
+    예) "계좌번호 복사", "입금처 복사"(값: 농협 352-1234-5678-91). 전화·링크 버튼은 보지 않는다.
+    """
+    if quick.get("type") != "copy":
+        return False
+    return "계좌" in (quick.get("label") or "") or has_account_number(quick.get("value"))
 
 
 def _is_safe(quick: dict) -> bool:
