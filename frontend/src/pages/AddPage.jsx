@@ -9,7 +9,7 @@ import './AddPage.css'
 // + 탭 (US-01 캡처 여러 장 올리기, US-02 텍스트 붙여넣기). 모양은 docs/design/screens/03-add.png
 // - 사진을 고르면 한 장씩 분석. 장마다 대기 / 분석 중 / 완료 / 실패
 // - 완료를 누르면 원본 상세, 실패를 누르면 직접 입력(실패한 사진을 같이 보여 줌), 실패에는 [다시 시도]
-// - 직접 등록: 할 일은 직접 입력 화면, 약속은 약속 등록 화면으로
+// - 직접 등록: 버튼 하나로 직접 입력 화면. 그 안에서 종류를 "약속"으로 고르면 약속 칸이 나온다
 export default function AddPage() {
   const { items, addFiles } = useUploads()
   const [overNotice, setOverNotice] = useState('')
@@ -57,14 +57,8 @@ export default function AddPage() {
         <h2 className="section-title">직접 등록</h2>
         <Link to={paths.manualEntry} className="add-item add-item-big">
           <div className="add-item-text">
-            <div className="add-item-title">할 일 직접 등록하기 ›</div>
-            <div className="muted">캡처 없이 제목·날짜만 적어서 할 일을 만들어요</div>
-          </div>
-        </Link>
-        <Link to={paths.appointmentNew} className="add-item add-item-big">
-          <div className="add-item-text">
-            <div className="add-item-title">약속 직접 등록하기 ›</div>
-            <div className="muted">날짜·시간·동네를 적으면 같은 동네 저장 장소를 추천해 드려요</div>
+            <div className="add-item-title">직접 등록하기 ›</div>
+            <div className="muted">캡처 없이 할 일이나 약속을 바로 적어요</div>
           </div>
         </Link>
       </section>

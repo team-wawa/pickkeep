@@ -52,8 +52,7 @@ frontend/
 | + (캡처 올리기·텍스트 붙여넣기) | `/add` | `AddPage.jsx` | O | US-01, US-02 |
 | 저장 장소 | `/places` | `PlacesPage.jsx` | O | US-10, US-20 |
 | 쿠폰 보관함 | `/coupons` | `CouponsPage.jsx` | O | US-14, US-20 |
-| 약속 등록 | `/add/appointment` | `AppointmentNewPage.jsx` | | US-10 |
-| 직접 입력 (분석 실패) | `/add/manual` | `ManualEntryPage.jsx` | | PRD 11장 |
+| 직접 등록 (할 일·약속) · 직접 입력 (분석 실패) | `/add/manual` (약속: `?type=appointment`) | `ManualEntryPage.jsx` | | US-10, PRD 11장 |
 | 원본 상세 | `/captures/:captureId` | `CapturePage.jsx` | | US-05, 06, 12, 13, 14, 17 |
 | 행동 추가 | `/captures/:captureId/actions/new` | `ActionNewPage.jsx` | | US-06 |
 | 공유하기 전 설정 | `/captures/:captureId/share` | `ShareSetupPage.jsx` | | US-15, US-18 |
@@ -85,8 +84,7 @@ flowchart LR
   places --> capture
   coupons --> capture
   add --> capture
-  add --> appt[약속 등록]
-  add --> manual[직접 입력]
+  add --> manual[직접 등록·입력<br/>종류 '약속'이면 약속 등록]
 
   capture --> edit[행동 수정]
   capture --> actnew[행동 추가]
@@ -109,8 +107,8 @@ flowchart LR
 | 홈 | 오늘~7일 뒤 행동, 이번 주 행동, 7일 안에 만료되는 쿠폰, 공유 중인 공지 | 웹 푸시 구독·이메일 |
 | 캘린더 | 한 달 동안의 행동 | – |
 | + | 분석 결과 | 캡처·텍스트 분석 후 저장 |
-| 약속 등록 | 같은 동네(`area_tag`)의 저장 장소 추천 | 원본 1개(`input_type: manual`) + 약속 행동 1개 |
-| 직접 입력 | 분석에 실패한 캡처 이미지 | 원본 1개 + 행동 |
+| 직접 등록 (종류 '약속') | 같은 동네(`area_tag`)의 저장 장소 추천 | 원본 1개(`input_type: manual`) + 약속 행동 1개 |
+| 직접 등록·입력 (그 밖의 종류) | 분석에 실패한 캡처 이미지 (있을 때만) | 원본 1개 + 행동 |
 | 저장 장소 | `place` 원본을 `area_tag`별로 | – |
 | 쿠폰 보관함 | `gifticon` 원본과 만료 행동의 완료 여부 | – |
 | 원본 상세 | 원본 1개 + 행동 목록 + 공유 체크 현황 | 원본 제목·요약, 원본 삭제, 행동 완료 체크 |
@@ -155,7 +153,7 @@ flowchart LR
 | 모든 화면 | 화면에 필요한 API 주소와 응답 모양, 사용자 구분 방법(익명 로그인) |
 | + 탭, 원본 상세 | `/analyze`가 저장 후 `capture_id`를 돌려줌 (#17 진행 중) |
 | 직접 입력 | 분석에 실패해도 이미지를 저장하고 `image_path`를 돌려줌 |
-| 약속 등록 | 저장 후 같은 `area_tag` 장소 추천 |
+| 직접 등록 (종류 '약속') | 저장 후 같은 `area_tag` 장소 추천 |
 | 공유하기 전 설정 | 링크를 만들면 `token`을 돌려줌 (주소는 프론트가 `/s/{token}`으로 만듦) |
 | 공유 열람·원본 상세 | 행동별로 완료한 닉네임 목록 |
 | 알림 | 푸시에 `capture_id`, `action_id` 포함 |

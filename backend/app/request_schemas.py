@@ -142,6 +142,16 @@ class AppointmentCreate(BaseModel):
 CaptureCategory = Literal["notice", "chat", "gifticon", "ticket", "place", "other"]
 
 
+class ManualQuickAction(BaseModel):
+    """직접 입력의 실행 버튼 1개. 예) 기프티콘 쿠폰 번호 {"type": "copy", "label": "쿠폰 번호 복사", "value": "1234 5678"}"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    type: Literal["link", "copy", "call"]
+    label: str = Field(min_length=1, max_length=30)
+    value: str = Field(min_length=1, max_length=300)
+
+
 class ManualActionCreate(BaseModel):
     """직접 입력의 할 일 1개"""
 
@@ -151,6 +161,8 @@ class ManualActionCreate(BaseModel):
     action_type: ActionType = "other"
     datetime: Optional[DateTime] = None
     all_day: bool = False
+    location: Optional[str] = Field(default=None, max_length=300)  # 장소의 위치, 기프티콘의 사용처
+    quick_actions: list[ManualQuickAction] = Field(default_factory=list, max_length=5)
 
     @field_validator("datetime")
     @classmethod
@@ -169,4 +181,6 @@ class ManualCaptureCreate(BaseModel):
     category: CaptureCategory = "other"
     title: str = Field(min_length=1, max_length=200)
     description: Optional[str] = Field(default=None, max_length=2000)
+    organizer: Optional[str] = Field(default=None, max_length=100)  # 보낸 곳 (공지: 학생회·학과 등)
+    area_tag: Optional[str] = Field(default=None, max_length=50)  # 동네 (장소를 저장 장소 탭에서 묶는 데 씀)
     actions: list[ManualActionCreate] = Field(default_factory=list, max_length=20)

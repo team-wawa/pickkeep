@@ -270,9 +270,11 @@ function ShareBox({ captureId, share, onRefresh }) {
 }
 
 // 장소 원본: 행동 카드 대신 장소 정보
+// [지도에서 보기]는 주소·위치가 있으면 주소로, 없으면 "동네 + 가게 이름"으로 검색한다
+// (저장 장소 탭·약속 추천과 같은 규칙, #124)
 function PlaceInfo({ capture }) {
   const place = capture.actions.find((a) => a.location)?.location
-  const query = [capture.areaTag, place || capture.title].filter(Boolean).join(' ')
+  const query = place || [capture.areaTag, capture.title].filter(Boolean).join(' ')
   return (
     <div className="card card-lg">
       <div className="muted">장소</div>
