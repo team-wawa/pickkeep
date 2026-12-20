@@ -106,3 +106,25 @@ def list_actions_in_range(user_id: str, start: datetime, end: datetime) -> list[
         .execute()
     )
     return response.data or []
+
+
+def list_undated_actions(user_id: str) -> list[dict]:
+    """내 행동 중 날짜가 없고 아직 끝내지 않은 것을 최근에 만든 순으로 돌려준다. (홈 "날짜 없는 할 일")
+
+    - 기간 조회(list_actions_in_range)에 걸리지 않는 행동을 홈에서 볼 수 있게 한다
+      예) 유효기간이 안 보이는 기프티콘의 "교환하기", 날짜 없는 공지의 할 일
+    - 장소의 "가보기"(visit)는 저장 장소 탭에서 보므로 뺀다
+    - 완료(done)한 행동은 뺀다
+    """
+    response = (
+        get_client()
+        .table("actions")
+        .select("*, captures(title, category)")
+        .eq("user_id", user_id)
+        .is_("datetime", "null")
+        .eq("status", "todo")
+        .neq("action_type", "visit")
+        .order("created_at", desc=True)
+        .execute()
+    )
+    return response.data or []
