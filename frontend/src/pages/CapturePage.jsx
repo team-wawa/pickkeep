@@ -4,7 +4,7 @@ import { deleteCapture, updateCapture } from '../api/captures'
 import { savePlaceFromAction } from '../api/places'
 import ActionCard from '../components/ActionCard'
 import BackButton from '../components/BackButton'
-import NearbyPlaces, { shouldRecommend } from '../components/NearbyPlaces'
+import NearbyPlaces, { MEET_TYPES, shouldRecommend } from '../components/NearbyPlaces'
 import { useCapture } from '../hooks/useCapture'
 import { useGoBack } from '../hooks/useGoBack'
 import { usePlaces } from '../hooks/usePlaces'
@@ -134,8 +134,9 @@ function TodoSection({ capture, share, onChange }) {
   const { places, loaded, reload } = usePlaces()
   const actions = capture.actions
   const allDone = actions.length > 0 && actions.every((a) => a.status === 'done')
-  // 기프티콘의 장소는 사용처("○○ 전 매장")라 가볼 곳으로 담지 않는다
-  const canKeep = loaded && capture.category !== 'gifticon'
+  // 약속·참석 일정의 장소만 담는다 (추천 칸과 같은 기준, MEET_TYPES).
+  // 제출·입금의 장소("깃허브 저장소", "LMS")나 기프티콘의 사용처는 가볼 곳이 아니다
+  const canKeep = (a) => loaded && MEET_TYPES.includes(a.type) && Boolean(a.location)
 
   // 일정에 적힌 장소를 저장 장소 탭에 담는다. 동네는 이 원본의 동네를 그대로 쓴다
   async function keepPlace(action) {
@@ -164,7 +165,7 @@ function TodoSection({ capture, share, onChange }) {
           share={share}
           imageUrl={capture.imageUrl}
           placeKeep={
-            canKeep && a.location
+            canKeep(a)
               ? { saved: findSavedPlace(places, a.location), onSave: () => keepPlace(a) }
               : undefined
           }

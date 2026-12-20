@@ -13,7 +13,7 @@ import './ActionCard.css'
 // onChange(바뀐 행동): 서버에 저장한 뒤 화면 목록을 바꾸라고 알려 준다
 // imageUrl: 원본 이미지 (계좌번호 대조 화면에 넘겨줌)
 // placeKeep: 일정의 장소를 저장 장소에 담는 버튼 { saved: 이미 담은 장소 | undefined, onSave() }.
-//   없으면 버튼을 안 보여 준다 (장소가 없거나, 저장 장소 목록을 아직 못 불러옴)
+//   없으면 버튼을 안 보여 준다 (약속·참석 일정이 아니거나, 장소가 없거나, 저장 장소 목록을 아직 못 불러옴)
 export default function ActionCard({ action, share, imageUrl, placeKeep, onChange }) {
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')

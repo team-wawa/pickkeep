@@ -10,7 +10,8 @@ import './NearbyPlaces.css'
 // - 같은 동네에 저장한 장소가 없으면 없다고 알려 주고 [장소 저장하기]로 보낸다 (#161)
 //   (아무것도 안 보이면 추천 기능이 없는 것처럼 보여서)
 // - 맨 아래 [맛집 찾기]·[카페 찾기]: 저장한 곳이 아니라 새로 찾을 때. 카카오맵 검색으로 보낸다 (API 키 없음)
-const MEET_TYPES = ['appointment', 'event']
+// 사람을 만나러 가는 일정. 이 일정의 장소만 [저장 장소에 담기]를 보여 준다 (CapturePage, #160)
+export const MEET_TYPES = ['appointment', 'event']
 const FIND_WORDS = ['맛집', '카페']
 
 export function shouldRecommend(capture) {
