@@ -145,6 +145,20 @@ curl -X POST http://localhost:8000/reminders/send -H "X-Reminder-Secret: <REMIND
 - `scripts/make_vapid_keys.py`: VAPID 키 만들기
 - 테스트: `tests/test_push_api.py`, `test_push_store.py`, `test_reminders.py`, `test_notifier.py`
 
+## 근처 맛집·카페 검색 (카카오 로컬 API, 선택)
+
+약속 상세의 "근처에서 새로 찾기"가 그 동네 맛집·카페를 앱 안에 보여 줍니다 (`GET /places/nearby`, PRD 12.5).
+키가 없어도 서버와 화면은 그대로 동작합니다. 이때는 목록 대신 카카오맵 검색 링크만 보입니다.
+
+1. [카카오 디벨로퍼스](https://developers.kakao.com)에서 앱을 만듭니다.
+2. 앱 관리 페이지의 **[카카오맵] > [사용 설정]** 상태를 **ON**으로 바꿉니다. (안 켜면 검색이 실패합니다)
+   - 무료 쿼터는 **개발자 계정에서 처음으로 카카오맵을 켠 앱 하나**에만 붙습니다. 이미 다른 앱에서 켠 적이 있는 계정은 피합니다.
+3. 앱 키의 **REST API 키**를 `backend/.env`와 Render 환경변수에 `KAKAO_REST_API_KEY`로 넣습니다. (JavaScript 키가 아닙니다. 프론트에는 넣지 않습니다)
+4. 서버를 다시 켜고 약속 상세를 열어, "근처에서 새로 찾기" 아래에 가게 목록이 나오는지 봅니다.
+   - 목록 대신 링크만 보이면 서버 로그의 `[장소 검색 오류]` 줄을 확인합니다.
+
+관련 파일: `backend/app/services/place_search.py`, `backend/app/routers/places.py`, `frontend/src/components/NearbySearch.jsx`
+
 ## 폴더 구조
 
 ```
@@ -162,7 +176,7 @@ backend/
 │   │   ├── captures.py    GET·PATCH·DELETE /captures/{id}, POST /captures/{id}/actions
 │   │   ├── shares.py      POST·GET /captures/{id}/share (공유 링크 만들기·현황판, PRD 12.2), GET /shares (12.4)
 │   │   ├── share_public.py  GET /share/{token}, POST /share/{token}/check (로그인 없이, PRD 12.3)
-│   │   ├── places.py      GET /places (저장 장소, PRD 12.5)
+│   │   ├── places.py      GET /places (저장 장소), GET /places/nearby (근처 맛집·카페, PRD 12.5)
 │   │   ├── appointments.py  POST /appointments (약속 등록)
 │   │   ├── manual.py      POST /captures/manual (분석 실패 캡처 직접 입력)
 │   │   └── common.py      라우터 공용 (DB 설정 확인, DB 오류 → 500)
@@ -178,6 +192,7 @@ backend/
 │       ├── my_shares_response.py  공유 중인 공지 목록 응답 모양 (다음 기한·완료 인원)
 │       ├── manual_store.py     저장 장소 조회, 직접 등록한 원본·행동 저장
 │       ├── manual_rows.py      약속·직접 입력 → DB 행 (manual, 알림 기본값)
+│       ├── place_search.py     근처 맛집·카페 검색 (카카오 로컬 API)
 │       ├── date_range.py  기간 조회 from~to 읽기·검사
 │       ├── supabase_client.py  Supabase 연결 (저장·로그인 확인이 같이 씀)
 │       └── mock.py        키 없을 때 쓰는 예시 데이터
