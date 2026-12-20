@@ -138,5 +138,45 @@ class NoDateTest(unittest.TestCase):
         self.assertIsNone(action["lead_time_minutes"])
 
 
+def run_with_warning(datetimes: list, warnings: list) -> list:
+    """날짜 목록으로 행동을 만들고 AI 경고를 넣어 후처리한 뒤 warnings 를 돌려준다."""
+    actions = [
+        {"action_type": "event", "title": f"행사 {i}", "datetime": d, "confidence": "high"}
+        for i, d in enumerate(datetimes)
+    ]
+    result = _normalize({"source": {}, "actions": actions, "warnings": list(warnings)}, now=NOW)
+    return result["warnings"]
+
+
+class YearGuessWarningTest(unittest.TestCase):
+    def test_날짜가_모두_올해면_연도_추정_경고를_뺌(self):
+        warnings = run_with_warning(
+            ["2026-12-20T14:00:00+09:00"], ["연도가 없어 2026년으로 추정했어요"]
+        )
+        self.assertEqual(warnings, [])
+
+    def test_년도라고_써도_뺌(self):
+        warnings = run_with_warning(["2026-12-20T14:00:00+09:00"], ["년도 정보가 없어요"])
+        self.assertEqual(warnings, [])
+
+    def test_내년으로_넘어간_날짜가_있으면_남김(self):
+        warnings = run_with_warning(
+            ["2026-12-20T14:00:00+09:00", "2027-01-05T14:00:00+09:00"],
+            ["연도가 없어 2027년으로 추정했어요"],
+        )
+        self.assertEqual(warnings, ["연도가 없어 2027년으로 추정했어요"])
+
+    def test_연도와_상관없는_경고는_남김(self):
+        warnings = run_with_warning(["2026-12-20T14:00:00+09:00"], ["글씨가 잘려 읽기 어려워요"])
+        self.assertEqual(warnings, ["글씨가 잘려 읽기 어려워요"])
+
+    def test_지난_날짜_경고는_그대로(self):
+        warnings = run_with_warning(
+            ["2026-12-01T14:00:00+09:00"], ["연도가 없어 2026년으로 추정했어요"]
+        )
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("이미 지났어요", warnings[0])
+
+
 if __name__ == "__main__":
     unittest.main()
