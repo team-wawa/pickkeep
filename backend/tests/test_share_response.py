@@ -37,6 +37,16 @@ class QuickActionsTest(unittest.TestCase):
         self.assertEqual(public_quick_actions([ACCOUNT, FORM], include_account=False), [FORM])
         self.assertEqual(public_quick_actions([ACCOUNT, FORM], include_account=True), [ACCOUNT, FORM])
 
+    def test_이름에_계좌가_없어도_값이_계좌번호면_뺀다(self):
+        # 예) AI가 "입금처 복사"처럼 이름을 다르게 붙인 경우 (#143 리뷰)
+        deposit = {"type": "copy", "label": "입금처 복사", "value": "농협 352-1234-5678-91 학생회"}
+        self.assertEqual(public_quick_actions([deposit, FORM], include_account=False), [FORM])
+        self.assertEqual(public_quick_actions([deposit], include_account=True), [deposit])
+
+    def test_전화번호_복사는_그대로(self):
+        phone = {"type": "copy", "label": "연락처 복사", "value": "010-1234-5678"}
+        self.assertEqual(public_quick_actions([phone], include_account=False), [phone])
+
     def test_계좌가_아닌_복사_버튼은_그대로(self):
         self.assertEqual(public_quick_actions([CODE, CALL], include_account=False), [CODE, CALL])
 
