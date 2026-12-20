@@ -121,9 +121,7 @@ export default function NearbySearch({ area, saved, onSaved, replace = false }) 
         </div>
       )}
       {state.status === 'done' && state.places.length === 0 && (
-        <div className="muted">
-          {area} 근처에서 찾은 {word}이 없어요
-        </div>
+        <div className="muted">{area} 근처에서 찾은 곳이 없어요</div>
       )}
 
       {state.places.map((p) => {
