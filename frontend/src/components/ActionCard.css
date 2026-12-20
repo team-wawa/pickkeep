@@ -83,21 +83,3 @@
   color: var(--c-primary);
   text-decoration: none;
 }
-
-/* 공유 전: 참여 가능 인원 미리 넣기 */
-.action-capacity-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--c-divider);
-}
-.action-capacity-row .input {
-  width: 96px;
-}
-/* 공유 전 인원 칸을 여는 작은 버튼 */
-.action-capacity-open {
-  align-self: flex-start;
-  margin-top: 4px;
-}
