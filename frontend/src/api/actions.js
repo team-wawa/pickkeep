@@ -30,6 +30,13 @@ export async function getActionsInRange(from, to) {
   return rows.map(toAction)
 }
 
+// 날짜가 없고 아직 안 끝낸 행동 목록 (홈 "날짜 없는 할 일"). 최근에 만든 것부터
+// 장소의 "가보기"(visit)는 저장 장소 탭에서 보므로 서버가 빼고 보낸다
+export async function getUndatedActions() {
+  const rows = await apiFetch('/actions/undated')
+  return rows.map(toAction)
+}
+
 // ---------- 원본 상세 ----------
 
 // 서버 응답 1건 → 원본 상세 행동 카드용 (목록용 toAction + 상세 칸)

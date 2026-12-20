@@ -11,9 +11,11 @@ from app.services import capture_store
 from app.services.action_defaults import fill_lead_time
 from app.services.action_response import to_action_detail, to_action_response
 from app.services.date_range import parse_range
-from app.services.db import list_actions_in_range
+from app.services.db import list_actions_in_range, list_undated_actions
 
 router = APIRouter()
+
+LIST_ERROR = "일정을 불러오지 못했어요. 잠시 후 다시 시도해 주세요."
 
 
 @router.get("/actions")
@@ -42,7 +44,25 @@ def list_actions(
     except Exception as e:
         # DB 에러 원문은 로그에만 남기고 화면에는 짧은 안내만 (#116)
         print(f"[일정 조회 오류] {e}")
-        raise HTTPException(500, "일정을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.")
+        raise HTTPException(500, LIST_ERROR)
+    return [to_action_response(row) for row in rows]
+
+
+@router.get("/actions/undated")
+def list_undated(user_id: Optional[str] = Depends(get_user_id)):
+    """내 행동 중 날짜가 없고 아직 끝내지 않은 것을 최근 순으로 돌려준다. (홈 "날짜 없는 할 일")
+
+    장소의 "가보기"(visit)는 저장 장소 탭에서 보므로 포함하지 않는다.
+    응답 모양은 GET /actions 와 같다.
+    """
+    if not config.USE_DB or user_id is None:
+        return []
+
+    try:
+        rows = list_undated_actions(user_id)
+    except Exception as e:
+        print(f"[날짜 없는 일정 조회 오류] {e}")
+        raise HTTPException(500, LIST_ERROR)
     return [to_action_response(row) for row in rows]
 
 

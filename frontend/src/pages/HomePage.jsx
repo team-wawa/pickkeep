@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import ActionSummaryCard from '../components/ActionSummaryCard'
 import PushBanner from '../components/PushBanner'
+import UndatedActions from '../components/UndatedActions'
 import { getMyShares } from '../api/shares'
 import { useActionsInRange } from '../hooks/useActionsInRange'
 import { isCoupon } from '../utils/coupon'
@@ -25,6 +26,7 @@ const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 // - 맨 위: 알림이 꺼져 있으면 알림 켜기 안내 (US-09, PushBanner)
 // - 요일 줄: 이번 주 일~토에서 날짜를 골라 그날 일정 보기 (처음엔 오늘, 옆으로 밀어도 넘어감, 일정 있는 날은 점)
 // - 이번 주 일정: 일~토 (접기·펼치기, 처음엔 접힌 채로 시작)
+// - 날짜 없는 할 일: 날짜가 없어 위 칸·쿠폰 탭에 안 나오는 행동. 접지 않고 늘 펼쳐 둔다 (components/UndatedActions.jsx)
 // - 7일 안에 만료되는 쿠폰: 기프티콘 원본의 expiry 행동 (utils/coupon.js)
 // - 공유 중인 공지: 다음 기한과 완료 인원
 // 카드가 없는 칸은 "…없어요"로 알려 준다. 모든 목록은 시간 순. 지난 일정은 회색, 완료한 일정은 파란색
@@ -82,6 +84,8 @@ export default function HomePage() {
               weekActions.map((a) => <ActionSummaryCard key={a.id} action={a} now={now} showDate />)
             )}
           </Section>
+
+          <UndatedActions />
 
           <Section title="7일 안에 만료되는 쿠폰" count={`${coupons.length}개`}>
             {coupons.length === 0 ? (

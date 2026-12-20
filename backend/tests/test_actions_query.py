@@ -21,8 +21,8 @@ class FakeQuery:
         self.calls = []
 
     def __getattr__(self, name):
-        def record(*args):
-            self.calls.append((name, *args))
+        def record(*args, **kwargs):
+            self.calls.append((name, *args, *kwargs.items()))
             return self
 
         return record
@@ -48,6 +48,38 @@ class ListActionsInRangeTest(unittest.TestCase):
         self.assertIn(("gte", "datetime", "2026-12-07T00:00:00+09:00"), calls)
         self.assertIn(("lt", "datetime", "2026-12-14T00:00:00+09:00"), calls)
         self.assertIn(("order", "datetime"), calls)
+
+    def test_캡처_제목과_종류도_같이_가져옴(self):
+        _, calls = self.run_query([])
+        selects = [c[1] for c in calls if c[0] == "select"]
+        self.assertTrue(any("captures(title, category)" in s for s in selects))
+
+    def test_결과가_없으면_빈_목록(self):
+        result, _ = self.run_query(None)
+        self.assertEqual(result, [])
+
+
+class ListUndatedActionsTest(unittest.TestCase):
+    """홈 "날짜 없는 할 일" 조회 (db.list_undated_actions)"""
+
+    def run_query(self, rows):
+        query = FakeQuery(rows)
+        client = SimpleNamespace(table=lambda name: (query.calls.append(("table", name)), query)[1])
+        with patch.object(db, "get_client", lambda: client):
+            result = db.list_undated_actions("user-1")
+        return result, query.calls
+
+    def test_내_행동중_날짜없고_안끝낸것만_최근순으로(self):
+        _, calls = self.run_query([])
+        self.assertIn(("table", "actions"), calls)
+        self.assertIn(("eq", "user_id", "user-1"), calls)
+        self.assertIn(("is_", "datetime", "null"), calls)
+        self.assertIn(("eq", "status", "todo"), calls)
+        self.assertIn(("order", "created_at", ("desc", True)), calls)
+
+    def test_장소_가보기는_뺌(self):
+        _, calls = self.run_query([])
+        self.assertIn(("neq", "action_type", "visit"), calls)
 
     def test_캡처_제목과_종류도_같이_가져옴(self):
         _, calls = self.run_query([])
