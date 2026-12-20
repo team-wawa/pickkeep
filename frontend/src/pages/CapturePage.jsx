@@ -1,13 +1,16 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { deleteCapture, updateCapture } from '../api/captures'
+import { savePlaceFromAction } from '../api/places'
 import ActionCard from '../components/ActionCard'
 import BackButton from '../components/BackButton'
-import NearbyPlaces, { shouldRecommend } from '../components/NearbyPlaces'
+import NearbyPlaces, { MEET_TYPES, shouldRecommend } from '../components/NearbyPlaces'
 import { useCapture } from '../hooks/useCapture'
 import { useGoBack } from '../hooks/useGoBack'
+import { usePlaces } from '../hooks/usePlaces'
 import { paths } from '../routes'
 import { categoryLabel } from '../utils/actionLabels'
+import { findSavedPlace } from '../utils/places'
 import './CapturePage.css'
 
 // 원본 상세 (US-04, 05, 06, 12, 13, 17). 모양은 docs/design/screens/06~11
@@ -46,8 +49,6 @@ export default function CapturePage() {
   }
 
   const isPlace = capture.category === 'place'
-  const actions = capture.actions
-  const allDone = actions.length > 0 && actions.every((a) => a.status === 'done')
 
   async function saveField(field, value) {
     const updated = await updateCapture(capture.id, { [field]: value })
@@ -112,27 +113,7 @@ export default function CapturePage() {
       {isPlace ? (
         <PlaceInfo capture={capture} />
       ) : (
-        <>
-          {allDone && <div className="capture-alldone">할 일을 모두 마쳤어요</div>}
-          <div className="row">
-            <h2 className="section-title">해야 할 일 {actions.length}개</h2>
-            <Link to={paths.actionNew(capture.id)} className="capture-add">
-              + 행동 추가
-            </Link>
-          </div>
-          {actions.length === 0 && <div className="empty">해야 할 일이 없어요</div>}
-          {actions.map((a) => (
-            <ActionCard
-              key={a.id}
-              action={a}
-              share={share}
-              imageUrl={capture.imageUrl}
-              onChange={replaceAction}
-            />
-          ))}
-          {/* 분석으로 만든 약속에도 같은 동네 저장 장소 추천 (#124) */}
-          {shouldRecommend(capture) && <NearbyPlaces capture={capture} />}
-        </>
+        <TodoSection capture={capture} share={share} onChange={replaceAction} />
       )}
 
       <DeleteSection capture={capture} shared={Boolean(share)} />
@@ -144,6 +125,58 @@ export default function CapturePage() {
           <TextViewer text={capture.rawText} onClose={() => setViewImage(false)} />
         ))}
     </main>
+  )
+}
+
+// 해야 할 일 목록 + 같은 동네 저장 장소 추천 (장소 원본이 아닐 때)
+// 저장 장소 목록을 여기서 한 번 불러와 [저장 장소에 담기] 버튼과 추천 칸이 같이 쓴다
+function TodoSection({ capture, share, onChange }) {
+  const { places, loaded, reload } = usePlaces()
+  const actions = capture.actions
+  const allDone = actions.length > 0 && actions.every((a) => a.status === 'done')
+  // 약속·참석 일정의 장소만 담는다 (추천 칸과 같은 기준, MEET_TYPES).
+  // 제출·입금의 장소("깃허브 저장소", "LMS")나 기프티콘의 사용처는 가볼 곳이 아니다
+  const canKeep = (a) => loaded && MEET_TYPES.includes(a.type) && Boolean(a.location)
+
+  // 일정에 적힌 장소를 저장 장소 탭에 담는다. 동네는 이 원본의 동네를 그대로 쓴다
+  async function keepPlace(action) {
+    await savePlaceFromAction({
+      location: action.location,
+      areaTag: capture.areaTag,
+      from: action.title,
+    })
+    await reload()
+  }
+
+  return (
+    <>
+      {allDone && <div className="capture-alldone">할 일을 모두 마쳤어요</div>}
+      <div className="row">
+        <h2 className="section-title">해야 할 일 {actions.length}개</h2>
+        <Link to={paths.actionNew(capture.id)} className="capture-add">
+          + 행동 추가
+        </Link>
+      </div>
+      {actions.length === 0 && <div className="empty">해야 할 일이 없어요</div>}
+      {actions.map((a) => (
+        <ActionCard
+          key={a.id}
+          action={a}
+          share={share}
+          imageUrl={capture.imageUrl}
+          placeKeep={
+            canKeep(a)
+              ? { saved: findSavedPlace(places, a.location), onSave: () => keepPlace(a) }
+              : undefined
+          }
+          onChange={onChange}
+        />
+      ))}
+      {/* 분석으로 만든 약속에도 같은 동네 저장 장소 추천 (#124) */}
+      {shouldRecommend(capture) && (
+        <NearbyPlaces capture={capture} places={loaded ? places : null} />
+      )}
+    </>
   )
 }
 
@@ -278,13 +311,17 @@ function ShareBox({ captureId, share, onRefresh }) {
 // (저장 장소 탭·약속 추천과 같은 규칙, #124)
 function PlaceInfo({ capture }) {
   const place = capture.actions.find((a) => a.location)?.location
+  const address = place && place !== capture.title ? place : null
   const query = place || [capture.areaTag, capture.title].filter(Boolean).join(' ')
   return (
     <div className="card card-lg">
       <div className="muted">장소</div>
       <div className="action-title">{capture.title}</div>
-      {(capture.areaTag || place) && (
-        <div className="capture-small">{[capture.areaTag, place].filter(Boolean).join(' · ')}</div>
+      {/* 일정에서 담은 장소는 이름과 주소가 같아서, 같으면 주소를 또 적지 않는다 */}
+      {(capture.areaTag || address) && (
+        <div className="capture-small">
+          {[capture.areaTag, address].filter(Boolean).join(' · ')}
+        </div>
       )}
       {capture.areaTag && (
         <div className="muted">{capture.areaTag}에 약속을 등록하면 이 장소를 추천해 드려요</div>
