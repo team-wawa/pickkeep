@@ -21,6 +21,10 @@ class AppointmentRowsTest(unittest.TestCase):
         self.assertEqual(capture["input_type"], "manual")
         self.assertEqual((capture["user_id"], capture["title"], capture["area_tag"]), ("user-1", "지민이랑 저녁", "성수"))
 
+    def test_약속_원본의_종류는_대화_약속(self):
+        capture, _ = appointment_rows(self.BODY, "user-1")
+        self.assertEqual(capture["category"], "chat")
+
     def test_행동은_appointment_1개이고_원본과_연결(self):
         capture, actions = appointment_rows(self.BODY, "user-1")
         self.assertEqual(len(actions), 1)

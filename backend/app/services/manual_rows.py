@@ -34,7 +34,7 @@ def appointment_rows(body: dict, user_id: str) -> tuple[dict, list[dict]]:
         "id": capture_id,
         "user_id": user_id,
         "input_type": "manual",
-        "category": "other",
+        "category": "chat",  # 약속 원본은 '대화·약속' (other 로 두면 상세 화면 배지가 '기타'로 나옴)
         "title": body["title"],
         "area_tag": body.get("area_tag"),
     }
