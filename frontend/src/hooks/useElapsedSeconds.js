@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
 // startedAt(ms)부터 지난 초. 1초마다 다시 그린다. startedAt이 없으면 0
+// 화면에 초를 보여 주지는 않고(동그라미만 돈다), 오래 걸릴 때 안내를 띄우는 데만 쓴다
 export function useElapsedSeconds(startedAt) {
   const [now, setNow] = useState(() => Date.now())
 
