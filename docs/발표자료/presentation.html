@@ -82,6 +82,20 @@
   .bar{background:var(--navy); color:#fff; border-radius:8px; padding:2vh 1.8vw; font-size:clamp(.98rem,1.5vw,1.28rem); font-weight:700}
   .bar b{color:#8fb0ff; margin-right:.9em}
 
+  /* 테스트 결과 */
+  .test{display:grid; grid-template-columns:auto 1fr; gap:1.3vw; align-items:center; background:var(--blue-soft); border-radius:8px; padding:1.3vh 1.4vw}
+  .test .num{font-size:clamp(1.5rem,2.5vw,2.2rem); white-space:nowrap}
+  .test b{display:block; color:var(--blue-dark); font-size:clamp(.88rem,1.3vw,1.1rem)}
+  .test p{color:var(--sub); font-size:clamp(.78rem,1.12vw,.98rem); line-height:1.42}
+
+  .dense h2{margin-bottom:1.4vh}
+  .dense .body{gap:1.4vh}
+  .dense .box{padding:1.2vh 1.1vw}
+  .dense .box p{font-size:clamp(.8rem,1.15vw,1rem); line-height:1.42}
+  .dense table.t{font-size:clamp(.82rem,1.2vw,1.04rem)}
+  .dense table.t th{padding:.7vh 1vw}
+  .dense table.t.tight td{padding:.62vh 1vw}
+
   /* 큰 숫자 */
   .num{font-family:var(--mono); font-weight:700; color:var(--blue); font-size:clamp(1.8rem,3.3vw,2.8rem); line-height:1.1; letter-spacing:-.01em}
   .num small{font-family:var(--font); font-size:.55em; margin-left:.1em}
@@ -228,9 +242,9 @@
     <div class="body">
       <div class="tocl">
         <div><span class="n">01</span><span class="c"></span><span class="t">주제 해석</span><span class="d">문제와 목표 · 우리가 정의한 ‘전례 없는’</span></div>
-        <div><span class="n">02</span><span class="c"></span><span class="t">기술 구조</span><span class="d">시스템 구조와 AI 설계 · 도전과 해결</span></div>
+        <div><span class="n">02</span><span class="c"></span><span class="t">기술 구조</span><span class="d">시스템 구조와 AI 설계 · 도전과 해결 · 테스트</span></div>
         <div><span class="n">03</span><span class="c"></span><span class="t">주요 기능</span><span class="d">행동 카드 · 공유 · 캘린더 · 장소 추천 · 쿠폰</span></div>
-        <div><span class="n">04</span><span class="c"></span><span class="t">역할 분담과 협업</span><span class="d">팀원별 역할 · 협업 방식</span></div>
+        <div><span class="n">04</span><span class="c"></span><span class="t">역할 분담과 협업</span><span class="d">팀원별 역할 · 협업 방식 · AI 활용 과정</span></div>
         <div><span class="n">05</span><span class="c"></span><span class="t">시연</span><span class="d">공지 한 장으로 끝까지</span></div>
         <div><span class="n">06</span><span class="c"></span><span class="t">한계와 회고</span><span class="d">한계 · 앞으로 할 일 · 회고 · 기대효과</span></div>
       </div>
@@ -381,9 +395,9 @@
   </section>
 
   <!-- ========== 6. 도전과 해결 ========== -->
-  <section class="slide">
-    <div class="lbl">02 · 기술 구조 ② 도전과 해결</div>
-    <h2>도전과 해결</h2>
+  <section class="slide compact dense">
+    <div class="lbl">02 · 기술 구조 ② 도전과 해결 · 테스트</div>
+    <h2>도전과 해결, 테스트</h2>
     <div class="body">
       <div class="grid" style="--n:4">
         <div class="box"><div class="num">141<small>초</small></div><p style="margin-top:.6vh">분석 한 번에 걸린 시간. 그동안 다른 사용자 화면도 같이 멈춤</p></div>
@@ -401,6 +415,13 @@
           <tr><td>코딩 AI가 짠 코드가 하이픈 들어간 계좌번호를 못 알아봄</td><td>팀원 리뷰에서 발견해 판별 기준을 다시 쓰고 테스트 추가</td></tr>
           <tr><td>“성수역” 약속에 “성수동”에 저장한 장소가 추천되지 않음</td><td>이름 끝의 ‘역’ · ‘동’을 떼고 같은 동네로 비교함</td></tr>
         </table>
+      </div>
+      <div class="col">
+        <div class="sh b">테스트 방법과 결과</div>
+        <div class="grid" style="--n:2">
+          <div class="test"><div class="num">341<small>개 통과</small></div><div><b>백엔드 자동 테스트</b><p>외부 서비스는 가짜 연결로 대신하고 오류 · 권한 · 알림을 확인</p></div></div>
+          <div class="test"><div class="num">17<small>/17장</small></div><div><b>AI 정확도 평가 (행동 종류 · 날짜)</b><p>직접 만든 이미지를 정답과 비교. 계좌번호 4/4, 캡처 분류 15/17</p></div></div>
+        </div>
       </div>
     </div>
   </section>
@@ -424,7 +445,7 @@
 
   <!-- ========== 8. 역할 분담과 협업 ========== -->
   <section class="slide">
-    <div class="lbl">04 · 역할 분담과 협업</div>
+    <div class="lbl">04 · 역할 분담과 협업 · AI 활용 과정</div>
     <h2>역할 분담과 협업</h2>
     <div class="body">
       <div class="grid" style="--n:4">
@@ -433,14 +454,9 @@
         <div class="box"><span class="pill s">프론트</span><h4 style="font-size:clamp(1.15rem,1.9vw,1.55rem)">김소은</h4><p>· 화면 목업 · 공통 스타일</p><p>· 홈 · + 탭</p><p>· 원본 상세 · 행동 수정</p><p>· 계좌 대조 · 공유 설정</p></div>
         <div class="box"><span class="pill s">AI · 백엔드</span><h4 style="font-size:clamp(1.15rem,1.9vw,1.55rem)">최세연</h4><p>· Gemini 분석 · 후처리</p><p>· 원본 · 행동 API</p><p>· 알림 · 웹 푸시</p><p>· 분석 속도 · 근처 검색</p></div>
       </div>
-      <div class="col">
-        <div class="sh b">협업 방식</div>
-        <div class="grid" style="--n:2; gap:1.2vh 1.2vw">
-          <div class="box row" style="padding:1.6vh 1.5vw; align-items:center"><h4 style="margin:0; min-width:6.5em">회의</h4><p>디스코드 연락, 매주 월요일 수업 시간 중 회의</p></div>
-          <div class="box row" style="padding:1.6vh 1.5vw; align-items:center"><h4 style="margin:0; min-width:6.5em">진행 공유</h4><p>매주 일요일 각자 한 주 동안 한 일 공유</p></div>
-          <div class="box row" style="padding:1.6vh 1.5vw; align-items:center"><h4 style="margin:0; min-width:6.5em">작업 흐름</h4><p>Issue → 브랜치 → PR → 팀원 1명 승인 → 병합</p></div>
-          <div class="box row" style="padding:1.6vh 1.5vw; align-items:center"><h4 style="margin:0; min-width:6.5em">결정</h4><p>조장이 결정, 큰 결정은 PRD에 이유와 함께</p></div>
-        </div>
+      <div class="cols" style="--c:1fr 1.25fr">
+        <div class="panel "><div class="ph">협업 방식</div><div class="pb"><div class="pr"><b>회의</b><span>디스코드 연락, 매주 월요일 수업 시간 중 회의</span></div><div class="pr"><b>진행 공유</b><span>매주 일요일 각자 한 주 동안 한 일 공유</span></div><div class="pr"><b>작업 흐름</b><span>Issue → 브랜치 → PR → 팀원 1명 승인 → 병합</span></div><div class="pr"><b>결정</b><span>조장이 결정, 큰 결정은 PRD에 이유와 함께</span></div></div></div>
+        <div class="panel soft"><div class="ph">AI 활용 과정</div><div class="pb"><div class="pr"><b>도구</b><span>Claude Code</span></div><div class="pr"><b>맡긴 일</b><span>코드 · 테스트 작성, 디버깅, PR 리뷰 정리, 문서 작성</span></div><div class="pr"><b>MCP</b><span>저장소와 브라우저를 연결해 배포된 앱을 직접 눌러 보게 함</span></div><div class="pr"><b>Skill</b><span>code-review로 PR 검토, built-in-browser로 141초 지연 발견</span></div><div class="pr"><b>AI가 틀렸을 때</b><span>리뷰를 안 보고 “병합 가능” 답변 → 병합 전 리뷰 확인 규칙</span></div></div></div>
       </div>
     </div>
   </section>
